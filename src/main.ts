@@ -1,12 +1,11 @@
 #!/usr/bin/env bun
+import { writeFile } from "node:fs/promises";
 import { type IO, run } from "./run.ts";
 
 const io: IO = {
   readStdin: () => Bun.stdin.text(),
   readFile: (path) => Bun.file(path).text(),
-  writeFile: async (path, data) => {
-    await Bun.write(path, data);
-  },
+  writeFile: (path, data) => writeFile(path, data),
   stdout: (data) => {
     process.stdout.write(data);
   },
