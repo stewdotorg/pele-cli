@@ -107,6 +107,20 @@ test("renders the diagram in the file named by the argument", async () => {
   expect(out.stderr).toBe("");
 });
 
+test("a render error in a file argument names the file's path", async () => {
+  const { io, out } = memoryIO("", { "diagrams/flow.mmd": "flowchart LR\n  A --> B -->\n" });
+
+  const code = await run(["diagrams/flow.mmd"], io);
+
+  expect(code).toBe(1);
+  expect(out.stdout).toBe("");
+  expect(out.stderr).toBe(
+    "diagrams/flow.mmd:2:14: Expecting 'NODE_STRING', got 'EOF'\n" +
+      "  A --> B -->\n" +
+      "-------------^\n",
+  );
+});
+
 test("reads standard input when the argument is -", async () => {
   const { io, out } = memoryIO("flowchart LR\n  A --> B\n");
 
