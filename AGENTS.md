@@ -9,5 +9,6 @@
 ## Commands
 
 - Test: `bun test` (one file: `bun test test/run.test.ts`)
+- Build the standalone executable: `bun run build` (writes `dist/pele`; `bun test` also builds it, for the end-to-end test in `test/executable.test.ts`)
 - Type check: `bun run typecheck` (runs `tsc --noEmit`; Bun does not check types)
 - Put `pele` on your PATH during development: `bun link`
