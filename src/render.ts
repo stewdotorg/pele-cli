@@ -17,9 +17,21 @@ function toDiagnostic(error: unknown): Diagnostic {
   // A PeleError with line 0 has no position.
   if (!(error instanceof PeleError) || error.line < 1) return { message: error.message };
   const { line, column, snippet } = error;
-  // pele's message for a syntax error is "Parse error on line N:\n", the snippet, then the reason; keep only the reason.
-  const embedded = `\n${snippet}\n`;
-  const at = error.message.indexOf(embedded);
-  const message = at === -1 ? error.message : error.message.slice(at + embedded.length);
-  return { message, position: { line, column, snippet } };
+  return { message: reasonOnly(error.message, snippet), position: { line, column, snippet } };
+}
+
+/**
+ * Reduce a positioned pele message to its reason. pele embeds the snippet and a header such as
+ * "Parse error on line N:" or "Lexical error on line N." in the message, in varying order;
+ * the diagnostic prints the position and snippet itself, so both are removed here.
+ */
+function reasonOnly(message: string, snippet: string): string {
+  const snippetLines = new Set(snippet.split("\n").map((l) => l.trimEnd()));
+  const reason = message
+    .split("\n")
+    .filter((l) => !snippetLines.has(l.trimEnd()))
+    .join("\n")
+    .replace(/^\s*\w+ error on line \d+\s*[:.]?\s*/i, "")
+    .trim();
+  return reason || "Syntax error";
 }
