@@ -38,15 +38,11 @@ export async function run(argv: string[], io: IO): Promise<number> {
 
   const { input, output } = args.options;
   let source: string;
-  if (input === undefined) {
-    source = await io.readStdin();
-  } else {
-    try {
-      source = await io.readFile(input);
-    } catch (error) {
-      io.stderr(`pele: ${input}: ${describeFileError(error)}\n`);
-      return 1;
-    }
+  try {
+    source = input === undefined ? await io.readStdin() : await io.readFile(input);
+  } catch (error) {
+    io.stderr(`pele: ${input ?? "<stdin>"}: ${describeFileError(error)}\n`);
+    return 1;
   }
   const result = render(source);
   if (!result.ok) {
@@ -73,6 +69,7 @@ const fileErrorMessages: Record<string, string> = {
   ENOENT: "No such file or directory",
   EACCES: "Permission denied",
   EISDIR: "Is a directory",
+  EIO: "Input/output error",
 };
 
 /** Describe a file error with the `strerror` text Unix tools print, or the error's own message for unlisted codes. */

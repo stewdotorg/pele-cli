@@ -187,6 +187,19 @@ test("reports a file that can't be written as pele: <path>: <reason> and exits 1
   expect(out.stderr).toBe("pele: locked.svg: Permission denied\n");
 });
 
+test("reports standard input that can't be read as pele: <stdin>: <reason> and exits 1", async () => {
+  const { io, out } = memoryIO();
+  io.readStdin = async () => {
+    throw Object.assign(new Error("EIO: i/o error, read"), { code: "EIO" });
+  };
+
+  const code = await run([], io);
+
+  expect(code).toBe(1);
+  expect(out.stdout).toBe("");
+  expect(out.stderr).toBe("pele: <stdin>: Input/output error\n");
+});
+
 const flowchart = "flowchart LR\n  A --> B\n";
 
 test("-t dark writes the dark colors into the SVG", async () => {
