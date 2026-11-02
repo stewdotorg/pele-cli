@@ -8,7 +8,7 @@ Render a Mermaid diagram to SVG on standard output.
 Reads the diagram from file, or from standard input when file is - or missing.
 
 Options:
-  -o, --output <file>  Write the SVG to file instead of standard output
+  -o, --output <file>  Write the SVG to file, or to standard output when file is -
   -t, --theme <name>   Write a built-in theme into the SVG: ${themeNames.join(", ")}
   -h, --help           Show this help and exit
   -V, --version        Show the version and exit
@@ -19,7 +19,7 @@ export interface Options {
   version: boolean;
   /** Path of the diagram to read; `undefined` means standard input, which `-` also selects. */
   input: string | undefined;
-  /** File to write the SVG to; `undefined` means standard output. */
+  /** File to write the SVG to; `undefined` means standard output, which `-` also selects. */
   output: string | undefined;
   theme?: ThemeName;
 }
@@ -63,6 +63,12 @@ export function parse(argv: string[]): ArgsResult {
   }
   return {
     ok: true,
-    options: { help, version, input: input === "-" ? undefined : input, output, theme },
+    options: {
+      help,
+      version,
+      input: input === "-" ? undefined : input,
+      output: output === "-" ? undefined : output,
+      theme,
+    },
   };
 }

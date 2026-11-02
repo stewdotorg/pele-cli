@@ -154,6 +154,24 @@ test.each(["-o", "--output"])("%s writes the SVG to the file and nothing to stan
   expect(out.stderr).toBe("");
 });
 
+test("-o - writes the SVG to standard output, not a file named -", async () => {
+  const { io, out } = memoryIO("flowchart LR\n  A --> B\n");
+
+  const code = await run(["-o", "-"], io);
+
+  expect(code).toBe(0);
+  expect(out.stdout).toStartWith("<svg");
+  expect(out.files).toEqual({});
+});
+
+test("usage says - means standard output for -o", async () => {
+  const { io, out } = memoryIO();
+
+  await run(["--help"], io);
+
+  expect(out.stdout).toContain("standard output when file is -");
+});
+
 test("a failed render with -o exits 1 and leaves the existing file unchanged", async () => {
   const { io, out } = memoryIO("not a diagram\n", { "flow.svg": "<svg>old</svg>" });
 
