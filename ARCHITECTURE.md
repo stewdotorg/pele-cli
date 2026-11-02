@@ -83,7 +83,8 @@ renderer, and a seam with one adapter adds nothing.
 - **Exit codes:** `0` on success, `1` if the diagram fails to render, `2` for a usage
   error such as an unknown flag.
 - **Never damage an existing file:** with `-o`, `pele` writes only after a successful
-  render, so an error leaves the existing file untouched.
+  render, so an error leaves the existing file untouched. It writes a temporary file in
+  the same directory and renames it into place, so a failed write can't truncate the file.
 - **Themes:** with no `-t`, the SVG is pele's output, unchanged. `-t light` and
   `-t dark` write fixed colors into it
   ([ADR 0005](docs/adr/0005-no-theme-flag-leaves-svg-unthemed.md)).
