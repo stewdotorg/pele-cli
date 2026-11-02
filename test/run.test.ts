@@ -43,6 +43,40 @@ test("reports pele's error on standard error and exits 1 when the diagram is inv
   expect(out.stderr).toBe("No diagram type detected for the given text.\n");
 });
 
+test("an unknown option is a usage error naming it, with a hint to run pele --help", async () => {
+  const { io, out } = memoryIO();
+
+  const code = await run(["--bogus"], io);
+
+  expect(code).toBe(2);
+  expect(out.stdout).toBe("");
+  expect(out.stderr).toBe("pele: Unknown option '--bogus'\nTry 'pele --help' for more information.\n");
+});
+
+test.each(["--help", "-h"])("%s prints usage listing every option to standard output and exits 0", async (flag) => {
+  const { io, out } = memoryIO();
+
+  const code = await run([flag], io);
+
+  expect(code).toBe(0);
+  expect(out.stdout).toStartWith("Usage: pele");
+  expect(out.stdout).toContain("-h, --help");
+  expect(out.stdout).toContain("-V, --version");
+  expect(out.stdout).toContain("-t, --theme");
+  expect(out.stderr).toBe("");
+});
+
+test.each(["--version", "-V"])("%s prints the package version to standard output and exits 0", async (flag) => {
+  const { version } = await Bun.file(new URL("../package.json", import.meta.url)).json();
+  const { io, out } = memoryIO();
+
+  const code = await run([flag], io);
+
+  expect(code).toBe(0);
+  expect(out.stdout).toBe(`pele ${version}\n`);
+  expect(out.stderr).toBe("");
+});
+
 const flowchart = "flowchart LR\n  A --> B\n";
 
 test("-t dark writes the dark colors into the SVG", async () => {
@@ -80,5 +114,5 @@ test("an unknown theme lists the valid themes on standard error and exits 2", as
 
   expect(code).toBe(2);
   expect(out.stdout).toBe("");
-  expect(out.stderr).toBe("pele: unknown theme 'solarized'; valid themes: light, dark\n");
+  expect(out.stderr).toBe("pele: unknown theme 'solarized'; valid themes: light, dark\nTry 'pele --help' for more information.\n");
 });
