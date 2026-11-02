@@ -5,3 +5,9 @@
 - Record a decision as a new ADR only when it's hard to reverse, would surprise a future reader, and came from a real trade-off. See `docs/adr/README.md`.
 - Commit messages describe the change itself. Don't reference issue or ticket IDs, or the tool that tracks them, in commit messages, code or comments.
 - `README.md` is for someone seeing the repo for the first time. Edit it only through a separate subagent whose brief is limited to the audience, the goal (clarity, usually through brevity) and the facts a newcomer needs. Don't invent features or steps; report gaps instead.
+
+## Commands
+
+- Test: `bun test` (one file: `bun test test/run.test.ts`)
+- Type check: `bun run typecheck` (runs `tsc --noEmit`; Bun does not check types)
+- Put `pele` on your PATH during development: `bun link`
