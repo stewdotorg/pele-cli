@@ -2,6 +2,7 @@ import { version } from "../package.json";
 import { parse, usage } from "./args.ts";
 import { formatDiagnostic } from "./diagnostic.ts";
 import { render } from "./render.ts";
+import { applyTheme } from "./theme.ts";
 
 /** All process I/O available to `run`; `stdout` and `stderr` write `data` verbatim, adding no newline. */
 export interface IO {
@@ -52,16 +53,19 @@ export async function run(argv: string[], io: IO): Promise<number> {
     io.stderr(formatDiagnostic(input ?? "<stdin>", result.diagnostic));
     return 1;
   }
+  const { theme } = args.options;
+  // With no theme, pele's SVG must pass through byte-for-byte (ADR 0005).
+  const svg = theme ? applyTheme(result.svg, theme) : result.svg;
   if (output !== undefined) {
     try {
-      await io.writeFile(output, result.svg);
+      await io.writeFile(output, svg);
     } catch (error) {
       io.stderr(`pele: ${output}: ${describeFileError(error)}\n`);
       return 1;
     }
     return 0;
   }
-  io.stdout(result.svg);
+  io.stdout(svg);
   return 0;
 }
 
