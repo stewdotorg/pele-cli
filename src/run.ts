@@ -68,13 +68,29 @@ export async function run(argv: string[], io: IO): Promise<number> {
 const fileErrorMessages: Record<string, string> = {
   ENOENT: "No such file or directory",
   EACCES: "Permission denied",
+  EPERM: "Operation not permitted",
   EISDIR: "Is a directory",
+  ENOTDIR: "Not a directory",
+  EEXIST: "File exists",
+  EROFS: "Read-only file system",
+  ENOSPC: "No space left on device",
+  EDQUOT: "Disk quota exceeded",
+  EMFILE: "Too many open files",
+  ENAMETOOLONG: "File name too long",
+  ELOOP: "Too many levels of symbolic links",
+  EBUSY: "Resource busy",
+  EXDEV: "Cross-device link",
   EIO: "Input/output error",
 };
 
-/** Describe a file error with the `strerror` text Unix tools print, or the error's own message for unlisted codes. */
+/**
+ * Describe a file error with the `strerror` text Unix tools print. For unlisted codes, use the
+ * reason from the error's message, dropping the code, system call and path that Bun adds.
+ */
 function describeFileError(error: unknown): string {
   const code = (error as { code?: unknown } | null)?.code;
   if (typeof code === "string" && code in fileErrorMessages) return fileErrorMessages[code]!;
-  return error instanceof Error ? error.message : String(error);
+  const message = error instanceof Error ? error.message : String(error);
+  const reason = /^[A-Z0-9]+: (.+?)(?:, \w+ '.*')?$/s.exec(message)?.[1] ?? message;
+  return reason.charAt(0).toUpperCase() + reason.slice(1);
 }

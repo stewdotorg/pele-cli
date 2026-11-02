@@ -191,6 +191,32 @@ test("reports standard input that can't be read as pele: <stdin>: <reason> and e
   expect(out.stderr).toBe("pele: <stdin>: Input/output error\n");
 });
 
+test.each([
+  ["ENOTDIR", "not a directory", "Not a directory"],
+  ["EROFS", "read-only file system", "Read-only file system"],
+  ["ENOSPC", "no space left on device", "No space left on device"],
+  ["EEXIST", "file already exists", "File exists"],
+  ["EPERM", "operation not permitted", "Operation not permitted"],
+])("reports %s on write with the strerror wording", async (code, bunReason, expected) => {
+  const { io, out } = memoryIO("flowchart LR\n  A --> B\n");
+  io.writeFile = async (path) => {
+    throw Object.assign(new Error(`${code}: ${bunReason}, open '${path}'`), { code });
+  };
+
+  expect(await run(["-o", "out/flow.svg"], io)).toBe(1);
+  expect(out.stderr).toBe(`pele: out/flow.svg: ${expected}\n`);
+});
+
+test("reports an unlisted file error by its reason alone, without repeating the path", async () => {
+  const { io, out } = memoryIO("flowchart LR\n  A --> B\n");
+  io.writeFile = async (path) => {
+    throw Object.assign(new Error(`EUNLISTED: something unusual happened, open '${path}'`), { code: "EUNLISTED" });
+  };
+
+  expect(await run(["-o", "flow.svg"], io)).toBe(1);
+  expect(out.stderr).toBe("pele: flow.svg: Something unusual happened\n");
+});
+
 const flowchart = "flowchart LR\n  A --> B\n";
 
 test("-t dark writes the dark colors into the SVG", async () => {
