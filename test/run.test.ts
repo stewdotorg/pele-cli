@@ -104,3 +104,16 @@ test("reads standard input when the argument is -", async () => {
   expect(out.stdout).toStartWith("<svg");
   expect(out.stderr).toBe("");
 });
+
+test("more than one file argument is a usage error, with a hint to run pele --help", async () => {
+  const diagram = "flowchart LR\n  A --> B\n";
+  const { io, out } = memoryIO("", { "a.mmd": diagram, "b.mmd": diagram });
+
+  const code = await run(["a.mmd", "b.mmd"], io);
+
+  expect(code).toBe(2);
+  expect(out.stdout).toBe("");
+  expect(out.stderr).toBe(
+    "pele: Unexpected argument 'b.mmd': pele renders one diagram\nTry 'pele --help' for more information.\n",
+  );
+});

@@ -37,7 +37,10 @@ export function parse(argv: string[]): ArgsResult {
       allowPositionals: true,
       strict: true,
     });
-    const input = positionals[0];
+    const [input, extra] = positionals;
+    if (extra !== undefined) {
+      return { ok: false, message: `Unexpected argument '${extra}': pele renders one diagram` };
+    }
     return {
       ok: true,
       options: {
