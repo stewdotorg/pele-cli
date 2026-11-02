@@ -68,12 +68,12 @@ These are private to `run`. Each is a pure function that returns a result instea
 throwing, so `run` is the only place that decides what to print and which exit code to
 use.
 
-| Module          | Responsibility                                                                                                 |
-| --------------- | -------------------------------------------------------------------------------------------------------------- |
-| `args.ts`       | Parses flags with `node:util` `parseArgs` into a typed options object, or returns a usage error.               |
-| `render.ts`     | Calls pele's `render()` and returns `{ ok: true, svg }` or `{ ok: false, diagnostic }`.                        |
-| `theme.ts`      | Defines the built-in themes as sets of `--pele-*` values and inserts them into the SVG as a `<style>` element. |
-| `diagnostic.ts` | Formats an error as `flow.mmd:2:6: message` followed by the snippet. Standard input is named `<stdin>`.        |
+| Module          | Responsibility                                                                                                                                                                         |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `args.ts`       | Parses flags with `node:util` `parseArgs` into a typed options object, or returns a usage error.                                                                                       |
+| `render.ts`     | Calls pele's `render()` and returns `{ ok: true, svg }` or `{ ok: false, diagnostic }`.                                                                                                |
+| `theme.ts`      | Defines the built-in themes as sets of `--pele-*` values, sets them in the root `<svg>` element's `style` attribute so they apply to that SVG only, and paints the theme's background. |
+| `diagnostic.ts` | Formats an error as `flow.mmd:2:6: message` followed by the snippet. Standard input is named `<stdin>`.                                                                                |
 
 There is deliberately no renderer interface or plugin system. pele is the only
 renderer, and a seam with one adapter adds nothing.

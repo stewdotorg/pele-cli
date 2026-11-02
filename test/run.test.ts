@@ -196,7 +196,16 @@ test("-t dark writes the dark colors into the SVG", async () => {
 
   expect(code).toBe(0);
   expect(out.stdout).toStartWith("<svg");
-  expect(out.stdout).toMatch(/<style>[^<]*--pele-bg:#100f0f;[^<]*--pele-fg:#cecdc3;[^<]*<\/style>/);
+  expect(out.stdout).toMatch(/^<svg [^>]*style="[^"]*--pele-bg:#100f0f;[^"]*--pele-fg:#cecdc3;/);
+});
+
+test("-t scopes its colors to this SVG, with no stylesheet that would restyle other SVGs on a page", async () => {
+  const { io, out } = memoryIO(flowchart);
+
+  const code = await run(["-t", "dark"], io);
+
+  expect(code).toBe(0);
+  expect(out.stdout).not.toContain("<style");
 });
 
 test("-t paints the theme's background behind the whole diagram, before any of pele's content", async () => {
@@ -217,7 +226,7 @@ test("-t with -o writes the themed SVG to the file", async () => {
 
   expect(code).toBe(0);
   expect(out.stdout).toBe("");
-  expect(out.files["flow.svg"]).toMatch(/<style>[^<]*--pele-bg:#100f0f;[^<]*<\/style>/);
+  expect(out.files["flow.svg"]).toMatch(/^<svg [^>]*style="[^"]*--pele-bg:#100f0f;/);
 });
 
 test("--theme light writes pele's default light colors explicitly", async () => {
@@ -226,7 +235,7 @@ test("--theme light writes pele's default light colors explicitly", async () => 
   const code = await run(["--theme", "light"], io);
 
   expect(code).toBe(0);
-  expect(out.stdout).toMatch(/<style>[^<]*--pele-bg:#ffffff;[^<]*--pele-fg:#1f1f1f;[^<]*<\/style>/);
+  expect(out.stdout).toMatch(/^<svg [^>]*style="[^"]*--pele-bg:#ffffff;[^"]*--pele-fg:#1f1f1f;/);
 });
 
 test("without -t the SVG is byte-identical to pele's own render", async () => {

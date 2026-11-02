@@ -55,17 +55,21 @@ export function isThemeName(name: string): name is ThemeName {
 }
 
 /**
- * Write the theme into `svg` as a `<style>` that sets every `--pele-*` variable on `.pele`,
- * and paint the theme's background behind the diagram, which pele leaves transparent.
+ * Set every `--pele-*` variable of the theme in the root `<svg>` element's `style` attribute,
+ * so the colors apply to this SVG only, even when it is inlined in a page with other SVGs.
+ * Also paint the theme's background behind the diagram, which pele leaves transparent.
  * Expects pele's output: the first `>` in `svg` must close the root `<svg>` tag.
  */
 export function applyTheme(svg: string, name: ThemeName): string {
   const declarations = Object.entries(themes[name])
     .map(([variable, value]) => `--pele-${variable}:${value};`)
     .join("");
-  const style = `<style>.pele{${declarations}}</style>`;
-  const rootEnd = svg.indexOf(">") + 1;
-  return svg.slice(0, rootEnd) + style + background(svg.slice(0, rootEnd)) + svg.slice(rootEnd);
+  const rootEnd = svg.indexOf(">");
+  const rootTag = svg.slice(0, rootEnd);
+  const styled = /\sstyle="/.test(rootTag)
+    ? rootTag.replace(/(\sstyle=")/, `$1${declarations}`)
+    : `${rootTag} style="${declarations}"`;
+  return `${styled}>${background(rootTag)}${svg.slice(rootEnd + 1)}`;
 }
 
 function background(rootTag: string): string {
