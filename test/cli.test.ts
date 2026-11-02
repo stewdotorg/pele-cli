@@ -31,7 +31,7 @@ test("pele exits 1 with the error on standard error when rendering fails", async
 
   expect(code).toBe(1);
   expect(stdout).toBe("");
-  expect(stderr).toBe("No diagram type detected for the given text.\n");
+  expect(stderr).toBe("<stdin>: No diagram type detected for the given text.\n");
 });
 
 test("pele reports a missing file on standard error and exits 1", async () => {
