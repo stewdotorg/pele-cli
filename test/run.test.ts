@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { render as peleRender } from "pele";
 import { run, type IO } from "../src/run.ts";
 
 function memoryIO(stdin = "", files: Record<string, string> = {}) {
@@ -77,6 +78,7 @@ test.each(["--help", "-h"])("%s prints usage listing every option to standard ou
   expect(out.stdout).toStartWith("Usage: pele");
   expect(out.stdout).toContain("-h, --help");
   expect(out.stdout).toContain("-V, --version");
+  expect(out.stdout).toContain("-t, --theme");
   expect(out.stderr).toBe("");
 });
 
@@ -172,4 +174,44 @@ test("reports a file that can't be written as pele: <path>: <reason> and exits 1
   expect(code).toBe(1);
   expect(out.stdout).toBe("");
   expect(out.stderr).toBe("pele: locked.svg: Permission denied\n");
+});
+
+const flowchart = "flowchart LR\n  A --> B\n";
+
+test("-t dark writes the dark colors into the SVG", async () => {
+  const { io, out } = memoryIO(flowchart);
+
+  const code = await run(["-t", "dark"], io);
+
+  expect(code).toBe(0);
+  expect(out.stdout).toStartWith("<svg");
+  expect(out.stdout).toMatch(/<style>[^<]*--pele-bg:#100f0f;[^<]*--pele-fg:#cecdc3;[^<]*<\/style>/);
+});
+
+test("--theme light writes pele's default light colors explicitly", async () => {
+  const { io, out } = memoryIO(flowchart);
+
+  const code = await run(["--theme", "light"], io);
+
+  expect(code).toBe(0);
+  expect(out.stdout).toMatch(/<style>[^<]*--pele-bg:#ffffff;[^<]*--pele-fg:#1f1f1f;[^<]*<\/style>/);
+});
+
+test("without -t the SVG is byte-identical to pele's own render", async () => {
+  const { io, out } = memoryIO(flowchart);
+
+  const code = await run([], io);
+
+  expect(code).toBe(0);
+  expect(out.stdout).toBe(peleRender(flowchart).svg);
+});
+
+test("an unknown theme lists the valid themes on standard error and exits 2", async () => {
+  const { io, out } = memoryIO(flowchart);
+
+  const code = await run(["-t", "solarized"], io);
+
+  expect(code).toBe(2);
+  expect(out.stdout).toBe("");
+  expect(out.stderr).toBe("pele: unknown theme 'solarized'; valid themes: light, dark\nTry 'pele --help' for more information.\n");
 });
