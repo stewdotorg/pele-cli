@@ -39,12 +39,12 @@ pele -t dark flow.mmd           # write dark theme colors into the SVG
 
 `pele` reads `file`, or standard input when `file` is `-` or missing. It renders one diagram per run. The SVG goes to standard output, and nothing else does.
 
-| Option                | Effect                                                                                                                                                 |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `-o, --output <file>` | Write the SVG to `file` instead. The file is written only after a successful render, so an error leaves an existing file untouched.                    |
-| `-t, --theme <name>`  | `light` or `dark`. Writes fixed colors into the SVG. Without `-t`, the SVG keeps pele's default colors as CSS variables, which a web page can restyle. |
-| `-h, --help`          | Show help.                                                                                                                                             |
-| `-V, --version`       | Show the version.                                                                                                                                      |
+| Option                | Effect                                                                                                                                                                          |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `-o, --output <file>` | Write the SVG to `file` instead, or to standard output when `file` is `-`. The file is written only after a successful render, so an error leaves an existing file untouched.   |
+| `-t, --theme <name>`  | `light` or `dark`. Writes fixed colors, including a background, into the SVG. Without `-t`, the SVG keeps pele's default colors as CSS variables, which a web page can restyle. |
+| `-h, --help`          | Show help.                                                                                                                                                                      |
+| `-V, --version`       | Show the version.                                                                                                                                                               |
 
 Syntax errors go to standard error as `flow.mmd:2:14: message`, followed by the source line and a caret under the error. Standard input is named `<stdin>`.
 
