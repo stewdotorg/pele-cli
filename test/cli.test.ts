@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { mkdtemp, readdir, rm } from "node:fs/promises";
+import { link, lstat, mkdir, mkdtemp, readdir, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -37,6 +37,45 @@ test("pele -o writes the SVG to the named file", async () => {
     const svg = await Bun.file(path).text();
     expect(svg).toStartWith("<svg");
     expect(svg).toEndWith("</svg>");
+  } finally {
+    await rm(dir, { recursive: true });
+  }
+});
+
+test("pele -o replaces an existing file whole rather than rewriting it in place", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "pele-"));
+  try {
+    // A second link to the old file shows whether its contents were ever overwritten.
+    await writeFile(join(dir, "flow.svg"), "<svg>old</svg>");
+    await link(join(dir, "flow.svg"), join(dir, "old.svg"));
+
+    const { stderr, code } = await pele("flowchart LR\n  A --> B\n", ["-o", "flow.svg"], dir);
+
+    expect(code).toBe(0);
+    expect(stderr).toBe("");
+    expect(await Bun.file(join(dir, "flow.svg")).text()).toStartWith("<svg xmlns");
+    expect(await Bun.file(join(dir, "old.svg")).text()).toBe("<svg>old</svg>");
+    expect((await readdir(dir)).sort()).toEqual(["flow.svg", "old.svg"]);
+  } finally {
+    await rm(dir, { recursive: true });
+  }
+});
+
+test("pele -o through a symlink replaces the target, keeping the link and the target's permissions", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "pele-"));
+  try {
+    await mkdir(join(dir, "real"));
+    await writeFile(join(dir, "real", "flow.svg"), "<svg>old</svg>", { mode: 0o640 });
+    await symlink(join("real", "flow.svg"), join(dir, "flow.svg"));
+
+    const { stderr, code } = await pele("flowchart LR\n  A --> B\n", ["-o", "flow.svg"], dir);
+
+    expect(code).toBe(0);
+    expect(stderr).toBe("");
+    expect((await lstat(join(dir, "flow.svg"))).isSymbolicLink()).toBe(true);
+    expect(await Bun.file(join(dir, "real", "flow.svg")).text()).toStartWith("<svg xmlns");
+    expect((await stat(join(dir, "real", "flow.svg"))).mode & 0o777).toBe(0o640);
+    expect(await readdir(join(dir, "real"))).toEqual(["flow.svg"]);
   } finally {
     await rm(dir, { recursive: true });
   }
