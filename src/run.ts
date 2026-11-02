@@ -1,3 +1,4 @@
+import { formatDiagnostic } from "./diagnostic.ts";
 import { render } from "./render.ts";
 
 /** All process I/O available to `run`; `stdout` and `stderr` write `data` verbatim, adding no newline. */
@@ -18,7 +19,7 @@ export async function run(argv: string[], io: IO): Promise<number> {
   const source = await io.readStdin();
   const result = render(source);
   if (!result.ok) {
-    io.stderr(`${result.message}\n`);
+    io.stderr(formatDiagnostic("<stdin>", result.diagnostic));
     return 1;
   }
   io.stdout(result.svg);
