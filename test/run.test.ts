@@ -49,6 +49,15 @@ test("reports a syntax error as <stdin>:line:column with the source snippet and 
   );
 });
 
+test("reports a lexical error with its reason alone, printing the snippet once", async () => {
+  const { io, out } = memoryIO("pie\n x\n");
+
+  const code = await run([], io);
+
+  expect(code).toBe(1);
+  expect(out.stderr).toBe("<stdin>:2:2: Unrecognized text.\n x\n-^\n");
+});
+
 test("reports an error without a position as one line naming <stdin> and exits 1", async () => {
   const { io, out } = memoryIO("not a diagram\n");
 
