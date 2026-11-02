@@ -77,7 +77,9 @@ test.each(["--help", "-h"])(
     const code = await run([flag], io);
 
     expect(code).toBe(0);
-    expect(out.stdout).toStartWith("Usage: pele");
+    expect(out.stdout).toStartWith("Usage: pele [options] [file]");
+    expect(out.stdout).toContain("standard input when file is - or missing");
+    expect(out.stdout).toContain("-o, --output <file>");
     expect(out.stdout).toContain("-h, --help");
     expect(out.stdout).toContain("-V, --version");
     expect(out.stdout).toContain("-t, --theme");
@@ -195,6 +197,16 @@ test("-t dark writes the dark colors into the SVG", async () => {
   expect(code).toBe(0);
   expect(out.stdout).toStartWith("<svg");
   expect(out.stdout).toMatch(/<style>[^<]*--pele-bg:#100f0f;[^<]*--pele-fg:#cecdc3;[^<]*<\/style>/);
+});
+
+test("-t with -o writes the themed SVG to the file", async () => {
+  const { io, out } = memoryIO(flowchart);
+
+  const code = await run(["-t", "dark", "-o", "flow.svg"], io);
+
+  expect(code).toBe(0);
+  expect(out.stdout).toBe("");
+  expect(out.files["flow.svg"]).toMatch(/<style>[^<]*--pele-bg:#100f0f;[^<]*<\/style>/);
 });
 
 test("--theme light writes pele's default light colors explicitly", async () => {
