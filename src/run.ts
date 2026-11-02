@@ -49,7 +49,7 @@ export async function run(argv: string[], io: IO): Promise<number> {
   }
   const result = render(source);
   if (!result.ok) {
-    io.stderr(formatDiagnostic("<stdin>", result.diagnostic));
+    io.stderr(formatDiagnostic(input ?? "<stdin>", result.diagnostic));
     return 1;
   }
   io.stdout(result.svg);
