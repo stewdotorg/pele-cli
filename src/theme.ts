@@ -55,7 +55,8 @@ export function isThemeName(name: string): name is ThemeName {
 }
 
 /**
- * Write the theme into `svg` as a `<style>` that sets every `--pele-*` variable on `.pele`.
+ * Write the theme into `svg` as a `<style>` that sets every `--pele-*` variable on `.pele`,
+ * and paint the theme's background behind the diagram, which pele leaves transparent.
  * Expects pele's output: the first `>` in `svg` must close the root `<svg>` tag.
  */
 export function applyTheme(svg: string, name: ThemeName): string {
@@ -64,5 +65,11 @@ export function applyTheme(svg: string, name: ThemeName): string {
     .join("");
   const style = `<style>.pele{${declarations}}</style>`;
   const rootEnd = svg.indexOf(">") + 1;
-  return svg.slice(0, rootEnd) + style + svg.slice(rootEnd);
+  return svg.slice(0, rootEnd) + style + background(svg.slice(0, rootEnd)) + svg.slice(rootEnd);
+}
+
+function background(rootTag: string): string {
+  const viewBox = /\sviewBox="([^"]*)"/.exec(rootTag)?.[1]?.trim().split(/[\s,]+/);
+  const [x, y, width, height] = viewBox?.length === 4 ? viewBox : ["0", "0", "100%", "100%"];
+  return `<rect x="${x}" y="${y}" width="${width}" height="${height}" fill="var(--pele-bg)"/>`;
 }
