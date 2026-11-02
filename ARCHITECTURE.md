@@ -21,7 +21,7 @@ pele -t dark flow.mmd           # dark theme written into the SVG
 
 - The input is a positional file argument. If it's missing or `-`, `pele` reads standard
   input.
-- Output goes to standard output unless `-o <file>` is given
+- Output goes to standard output unless `-o <file>` is given; `-o -` also means standard output
   ([ADR 0004](docs/adr/0004-svg-to-stdout-by-default.md)).
 - Standard output carries only the SVG. Errors and warnings go to standard error.
 
