@@ -1,0 +1,6 @@
+# Dependencies and build output
+node_modules/
+dist/
+
+# Personal files, never committed
+.DS_Store
