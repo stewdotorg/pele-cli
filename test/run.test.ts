@@ -199,6 +199,17 @@ test("-t dark writes the dark colors into the SVG", async () => {
   expect(out.stdout).toMatch(/<style>[^<]*--pele-bg:#100f0f;[^<]*--pele-fg:#cecdc3;[^<]*<\/style>/);
 });
 
+test("-t paints the theme's background behind the whole diagram, before any of pele's content", async () => {
+  const { io, out } = memoryIO(flowchart);
+
+  const code = await run(["-t", "dark"], io);
+
+  expect(code).toBe(0);
+  const background = '<rect x="0" y="0" width="160" height="64" fill="var(--pele-bg)"/>';
+  expect(out.stdout).toContain(background);
+  expect(out.stdout.indexOf(background)).toBeLessThan(out.stdout.indexOf("<g"));
+});
+
 test("-t with -o writes the themed SVG to the file", async () => {
   const { io, out } = memoryIO(flowchart);
 
