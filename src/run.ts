@@ -1,4 +1,5 @@
 import { parse, usage } from "./args.ts";
+import { formatDiagnostic } from "./diagnostic.ts";
 import { render } from "./render.ts";
 import { version } from "../package.json";
 
@@ -48,7 +49,7 @@ export async function run(argv: string[], io: IO): Promise<number> {
   }
   const result = render(source);
   if (!result.ok) {
-    io.stderr(`${result.message}\n`);
+    io.stderr(formatDiagnostic("<stdin>", result.diagnostic));
     return 1;
   }
   io.stdout(result.svg);
