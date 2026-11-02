@@ -56,7 +56,7 @@ export async function run(argv: string[], io: IO): Promise<number> {
     try {
       await io.writeFile(output, result.svg);
     } catch (error) {
-      io.stderr(`${(error as Error).message}\n`);
+      io.stderr(`pele: ${output}: ${describeFileError(error)}\n`);
       return 1;
     }
     return 0;

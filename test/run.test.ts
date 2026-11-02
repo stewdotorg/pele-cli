@@ -170,15 +170,15 @@ test("a failed render with -o exits 1 and leaves the existing file unchanged", a
   expect(out.stderr).toBe("<stdin>: No diagram type detected for the given text.\n");
 });
 
-test("reports a file that can't be written on standard error and exits 1", async () => {
+test("reports a file that can't be written as pele: <path>: <reason> and exits 1", async () => {
   const { io, out } = memoryIO("flowchart LR\n  A --> B\n");
   io.writeFile = async (path) => {
-    throw new Error(`EACCES: permission denied, open '${path}'`);
+    throw Object.assign(new Error(`EACCES: permission denied, open '${path}'`), { code: "EACCES" });
   };
 
   const code = await run(["-o", "locked.svg"], io);
 
   expect(code).toBe(1);
   expect(out.stdout).toBe("");
-  expect(out.stderr).toBe("EACCES: permission denied, open 'locked.svg'\n");
+  expect(out.stderr).toBe("pele: locked.svg: Permission denied\n");
 });
