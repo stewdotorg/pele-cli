@@ -35,7 +35,7 @@ export async function run(argv: string[], io: IO): Promise<number> {
     return 0;
   }
 
-  const { input } = args.options;
+  const { input, output } = args.options;
   let source: string;
   if (input === undefined) {
     source = await io.readStdin();
@@ -51,6 +51,15 @@ export async function run(argv: string[], io: IO): Promise<number> {
   if (!result.ok) {
     io.stderr(formatDiagnostic(input ?? "<stdin>", result.diagnostic));
     return 1;
+  }
+  if (output !== undefined) {
+    try {
+      await io.writeFile(output, result.svg);
+    } catch (error) {
+      io.stderr(`${(error as Error).message}\n`);
+      return 1;
+    }
+    return 0;
   }
   io.stdout(result.svg);
   return 0;

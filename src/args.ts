@@ -7,8 +7,9 @@ Render a Mermaid diagram to SVG on standard output.
 Reads the diagram from file, or from standard input when file is - or missing.
 
 Options:
-  -h, --help     Show this help and exit
-  -V, --version  Show the version and exit
+  -o, --output <file>  Write the SVG to file instead of standard output
+  -h, --help           Show this help and exit
+  -V, --version        Show the version and exit
 `;
 
 export interface Options {
@@ -16,6 +17,8 @@ export interface Options {
   version: boolean;
   /** Path of the diagram to read; `undefined` means standard input, which `-` also selects. */
   input: string | undefined;
+  /** File to write the SVG to; `undefined` means standard output. */
+  output: string | undefined;
 }
 
 export type ArgsResult = { ok: true; options: Options } | { ok: false; message: string };
@@ -23,14 +26,16 @@ export type ArgsResult = { ok: true; options: Options } | { ok: false; message: 
 /**
  * Parse the user's arguments into options.
  *
- * Accepts at most one positional argument, the input file. Unknown options are errors.
- * On error, `message` describes the usage error, and `run` shows it to the user as is.
+ * Accepts at most one positional argument, the input file. Unknown options and an option
+ * missing its value are errors. On error, `message` describes the usage error, and `run`
+ * shows it to the user as is.
  */
 export function parse(argv: string[]): ArgsResult {
   try {
     const { values, positionals } = parseArgs({
       args: argv,
       options: {
+        output: { type: "string", short: "o" },
         help: { type: "boolean", short: "h", default: false },
         version: { type: "boolean", short: "V", default: false },
       },
@@ -47,6 +52,7 @@ export function parse(argv: string[]): ArgsResult {
         help: values.help,
         version: values.version,
         input: input === "-" ? undefined : input,
+        output: values.output,
       },
     };
   } catch (error) {
