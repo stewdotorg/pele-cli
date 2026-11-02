@@ -1,9 +1,10 @@
 import { parseArgs } from "node:util";
 
 /** Help text for `--help`. Keep the option list in step with the options `parse` accepts. */
-export const usage = `Usage: pele [options] < input.mmd > output.svg
+export const usage = `Usage: pele [options] [file]
 
-Render a Mermaid diagram from standard input to SVG on standard output.
+Render a Mermaid diagram to SVG on standard output.
+Reads the diagram from file, or from standard input when file is - or missing.
 
 Options:
   -h, --help     Show this help and exit
@@ -13,6 +14,8 @@ Options:
 export interface Options {
   help: boolean;
   version: boolean;
+  /** Path of the diagram to read; `undefined` means standard input, which `-` also selects. */
+  input: string | undefined;
 }
 
 export type ArgsResult = { ok: true; options: Options } | { ok: false; message: string };
@@ -20,21 +23,35 @@ export type ArgsResult = { ok: true; options: Options } | { ok: false; message: 
 /**
  * Parse the user's arguments into options.
  *
- * Unknown options and any positional argument are errors. On error, `message` is
- * `node:util` `parseArgs`'s text, which `run` shows to the user as is.
+ * Accepts at most one positional argument, the input file. Unknown options are errors.
+ * On error, `message` describes the usage error, and `run` shows it to the user as is.
  */
 export function parse(argv: string[]): ArgsResult {
   try {
-    const { values } = parseArgs({
+    const { values, positionals } = parseArgs({
       args: argv,
       options: {
         help: { type: "boolean", short: "h", default: false },
         version: { type: "boolean", short: "V", default: false },
       },
+      allowPositionals: true,
       strict: true,
     });
-    return { ok: true, options: { help: values.help, version: values.version } };
+    const input = positionals[0];
+    return {
+      ok: true,
+      options: {
+        help: values.help,
+        version: values.version,
+        input: input === "-" ? undefined : input,
+      },
+    };
   } catch (error) {
-    return { ok: false, message: error instanceof Error ? error.message : String(error) };
+    const message = error instanceof Error ? error.message : String(error);
+    // With positionals allowed, parseArgs appends advice about `--` that buries the error.
+    return {
+      ok: false,
+      message: message.replace(/\. To specify a positional argument[\s\S]*$/, ""),
+    };
   }
 }
