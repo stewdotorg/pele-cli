@@ -14,7 +14,8 @@ The decisions in effect now.
 | [0002](0002-command-name-pele.md) | The command is named `pele` | accepted |
 | [0003](0003-new-interface-not-mmdc-compatible.md) | A new interface, not a drop-in replacement for `mmdc` | accepted |
 | [0004](0004-svg-to-stdout-by-default.md) | SVG goes to standard output by default | accepted |
-| [0005](0005-no-theme-flag-leaves-svg-unthemed.md) | Without `-t`, the SVG is pele's output, unchanged | accepted |
+| [0005](0005-no-theme-flag-leaves-svg-unthemed.md) | Without `-t`, the SVG is pele's output, unchanged | accepted; its description of how `-t` writes colors is replaced by 0006 |
+| [0006](0006-styling-mode-dynamic-or-static.md) | Every render is dynamic or static, chosen separately from the colors | accepted |
 
 ## Superseded or deprecated
 
