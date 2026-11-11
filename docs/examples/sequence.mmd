@@ -1,0 +1,46 @@
+---
+title: pele --css brand.css flow.mmd -o flow.svg
+---
+sequenceDiagram
+  autonumber
+  actor User
+  participant Main as main.ts
+  participant Run as run()
+  participant Styling as styling.ts
+  participant Pele as pele library
+  participant FS as File system
+
+  User->>Main: pele --css brand.css flow.mmd -o flow.svg
+  Main->>+Run: run(argv, io)
+  Note over Run: args.ts turns flags into options
+
+  Run->>+FS: read brand.css
+  FS-->>-Run: CSS text
+
+  Run->>+Styling: resolveStyling({ css })
+  Note right of Styling: No --static or --dynamic,<br/>and --css is given: static
+  alt only --pele-* variables
+    Styling-->>Run: mode, palette, warnings
+  else other rules or properties
+    Styling-->>Run: diagnostic
+    Run-->>Main: exit 1, flow.svg untouched
+  end
+  deactivate Styling
+
+  opt unknown --pele-* name
+    Run->>User: warning on stderr
+  end
+
+  Run->>+FS: read flow.mmd
+  FS-->>-Run: diagram text
+  Run->>+Pele: render(source)
+  Pele-->>-Run: SVG
+  Run->>Run: write palette and background into the SVG
+
+  critical never damage flow.svg
+    Run->>FS: write a temporary file
+    Run->>FS: rename it over flow.svg
+  end
+
+  Run-->>-Main: 0
+  Main-->>User: exit code 0
