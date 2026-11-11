@@ -1,0 +1,10 @@
+sequenceDiagram
+  actor U as User
+  participant S as Server
+  U->>+S: request
+  Note over U,S: a note
+  alt ok
+    S-->>U: response
+  else error
+    S-->>-U: failure
+  end

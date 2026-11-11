@@ -2,7 +2,8 @@ import { parse, usage } from "./args.ts";
 import { formatDiagnostic } from "./diagnostic.ts";
 import { render } from "./render.ts";
 import { resolveStyling } from "./styling.ts";
-import { applyPalette } from "./theme.ts";
+import { resolveStatic } from "./static.ts";
+import { applyPalette, paintBackground } from "./theme.ts";
 import { version } from "../package.json";
 
 /** All process I/O available to `run`; `stdout` and `stderr` write `data` verbatim, adding no newline. */
@@ -67,8 +68,19 @@ export async function run(argv: string[], io: IO): Promise<number> {
     return 1;
   }
   const { variables } = styling.styling;
-  // With no palette, pele's SVG must pass through byte-for-byte (ADR 0005).
-  const svg = variables.size ? applyPalette(result.svg, variables) : result.svg;
+  let svg: string;
+  if (styling.styling.mode === "static") {
+    // The background's fill is a var(), so it's painted before resolving.
+    const resolved = resolveStatic(paintBackground(result.svg), variables);
+    if (!resolved.ok) {
+      io.stderr(`pele: ${resolved.message}\n`);
+      return 1;
+    }
+    svg = resolved.svg;
+  } else {
+    // With no palette, pele's SVG must pass through byte-for-byte (ADR 0005).
+    svg = variables.size ? applyPalette(result.svg, variables) : result.svg;
+  }
   if (output !== undefined) {
     try {
       await io.writeFile(output, svg);

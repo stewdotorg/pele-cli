@@ -1,3 +1,4 @@
+import { escapeAttribute } from "./xml.ts";
 // Colors come from https://pele.run/theming. Light is pele's documented defaults.
 // Dark is the dark block of that page's "Setting variables" example; the variables
 // the example leaves out (fg-on-light, fg-on-dark, error, series) were chosen and
@@ -72,16 +73,19 @@ export function applyPalette(svg: string, variables: Map<string, string>): strin
   const styled = /\sstyle="/.test(rootTag)
     ? rootTag.replace(/(\sstyle=")/, `$1${declarations}`)
     : `${rootTag} style="${declarations}"`;
-  return `${styled}>${background(rootTag)}${svg.slice(rootEnd + 1)}`;
+  return paintBackground(`${styled}${svg.slice(rootEnd)}`);
 }
 
-/** Escape `text` for use inside a double-quoted XML attribute. */
-function escapeAttribute(text: string): string {
-  return text.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;");
-}
-
-function background(rootTag: string): string {
-  const viewBox = /\sviewBox="([^"]*)"/.exec(rootTag)?.[1]?.trim().split(/[\s,]+/);
+/**
+ * Paint a `--pele-bg` background (white when unset) behind the whole diagram, as the root's first child.
+ * It covers the root's `viewBox`, or the whole viewport when the root has none. Its fill is the
+ * `var(--pele-bg,#fff)` itself, so static output must resolve it afterwards.
+ * Expects pele's output: the first `>` in `svg` must close the root `<svg>` tag.
+ */
+export function paintBackground(svg: string): string {
+  const rootEnd = svg.indexOf(">");
+  const viewBox = /\sviewBox="([^"]*)"/.exec(svg.slice(0, rootEnd))?.[1]?.trim().split(/[\s,]+/);
   const [x, y, width, height] = viewBox?.length === 4 ? viewBox : ["0", "0", "100%", "100%"];
-  return `<rect x="${x}" y="${y}" width="${width}" height="${height}" fill="var(--pele-bg,#fff)"/>`;
+  const rect = `<rect x="${x}" y="${y}" width="${width}" height="${height}" fill="var(--pele-bg,#fff)"/>`;
+  return `${svg.slice(0, rootEnd + 1)}${rect}${svg.slice(rootEnd + 1)}`;
 }

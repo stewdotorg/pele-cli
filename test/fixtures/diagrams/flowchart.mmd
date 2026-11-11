@@ -1,0 +1,7 @@
+flowchart LR
+  A[Start] --> B{Choice}
+  B -->|yes| C([Done])
+  B -.->|no| D[(Store)]
+  subgraph group [Group]
+    C
+  end

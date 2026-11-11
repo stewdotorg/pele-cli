@@ -44,7 +44,7 @@ pele -t dark flow.mmd           # write dark theme colors into the SVG
 | `-o, --output <file>` | Write the SVG to `file` instead, or to standard output when `file` is `-`. The file is written only after a successful render, so an error leaves an existing file untouched. |
 | `-t, --theme <name>` | `light` or `dark`. Use that theme's colors instead of pele's defaults. |
 | `-c, --css <file>` | Use the `--pele-*` CSS variables in `file` as the colors. With `-t`, the file's values override the theme's, one variable at a time. `file` can't be standard input. |
-| `--static` | Write fixed colors that look the same in any viewer. |
+| `--static` | Write every style as a literal value, so the SVG looks the same in any viewer. |
 | `--dynamic` | Keep CSS variables so a web page can restyle the SVG. Can't be combined with `--static`. |
 | `-h, --help` | Show help. |
 | `-V, --version` | Show the version. |
@@ -57,7 +57,7 @@ Exit codes: `0` success, `1` render or file error, `2` usage error, such as an u
 
 ### Dynamic or static?
 
-Every render is dynamic or static, chosen separately from the colors. Dynamic output keeps pele's CSS variables, so a web page can restyle it; it's for browsers. Static output looks the same in any renderer, including ones without CSS variable support.
+Every render is dynamic or static, chosen separately from the colors. Dynamic output keeps pele's CSS variables, so a web page can restyle it; it's for browsers. Static output contains no CSS variables: every color, weight, font and radius is a literal value. It looks the same in any renderer, including ones without CSS variable support, such as `rsvg-convert`, but page CSS can't restyle it.
 
 Without `--static` or `--dynamic`, the mode follows from the colors:
 
@@ -69,11 +69,11 @@ Without `--static` or `--dynamic`, the mode follows from the colors:
 | `pele -t dark --dynamic flow.mmd` | dynamic, with dark as the default colors |
 | `pele --static flow.mmd` | static, with pele's default colors |
 
+Static output always has a background, in the `--pele-bg` color, or white when no colors set one. Dynamic output with `-t` or `--css` also paints a `--pele-bg` background. Dynamic output without `-t` or `--css` is pele's SVG unchanged, with a transparent background.
+
 ### Colors from a CSS file
 
 `--css` reads the variables listed in [pele's theming docs](https://pele.run/theming). The same file can style pele diagrams in a web page.
-
-When colors come from `-t` or `--css`, `pele` paints a background in the `--pele-bg` color behind the whole diagram. Otherwise the background is transparent.
 
 ```css
 /* brand.css */
@@ -86,6 +86,8 @@ When colors come from `-t` or `--css`, `pele` paints a background in the `--pele
 ```
 
 Only `--pele-*` declarations inside top-level rules for `:root`, `svg`, `.pele` or `.pele-<diagram type>` (such as `.pele-sequence`) set colors. Anything else in the file, such as other selectors, other properties or `@media`, is an error that names the file, line and column, unless you pass `--dynamic`, which allows it. An unknown `--pele-*` name prints a warning and is still used. `!important` on a `--pele-*` variable is an error.
+
+In static mode, a value that refers to a variable `pele` can't resolve, such as `--pele-bg: var(--brand-paper);`, is an error, because static output can't contain `var()`. With `--dynamic`, the reference is kept for the page to resolve.
 
 ## More
 
