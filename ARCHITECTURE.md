@@ -35,11 +35,17 @@ src/
   args.ts        flags → options, or a usage error
   render.ts      calls pele; turns a PeleError into a diagnostic
   styling.ts     options and CSS file → mode, palette and extra CSS, or a diagnostic
-  theme.ts       built-in themes; writes a palette into the SVG
+  theme.ts       built-in themes; writes a palette and background into the SVG
+  static.ts      static mode: replaces every var() in the SVG with its literal value
+  var.ts         finds each var(name, fallback) in a CSS value
+  xml.ts         escapes and decodes XML attribute values
   diagnostic.ts  formats "file:line:column: message" plus the source snippet
 test/
   run.test.ts    most tests: drive run() with in-memory I/O
   styling.test.ts  CSS file rules and palette layering, on resolveStyling()
+  static.test.ts   var() resolution, on resolveStatic(); checks where pele defines variables
+  rasterize.test.ts  draws static output with rsvg-convert; skipped without it
+  fixtures/diagrams/ one small diagram per type pele supports
   cli.test.ts    a few tests that run the real `pele` command
 ```
 
@@ -71,13 +77,15 @@ These are private to `run`. Each is a pure function that returns a result instea
 throwing, so `run` is the only place that decides what to print and which exit code to
 use.
 
-| Module          | Responsibility                                                                                                                                                                                                                                                                                                |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `args.ts`       | Parses flags with `node:util` `parseArgs` into a typed options object, or returns a usage error.                                                                                                                                                                                                              |
-| `render.ts`     | Calls pele's `render()` and returns `{ ok: true, svg }` or `{ ok: false, diagnostic }`.                                                                                                                                                                                                                       |
-| `styling.ts`    | Turns the styling options and the CSS file's text into one value, `{ mode, variables, extraCss }`, plus warnings, or a diagnostic. It chooses the mode, layers the palette (the `-t` theme, then the CSS file, per variable) and sorts the file into `--pele-*` variables and extra CSS with a small scanner. |
-| `theme.ts`      | Defines the built-in themes as sets of `--pele-*` values, sets a palette in the root `<svg>` element's `style` attribute so it applies to that SVG only, and paints the palette's background.                                                                                                                 |
-| `diagnostic.ts` | Formats an error as `flow.mmd:2:6: message` followed by the snippet. Standard input is named `<stdin>`.                                                                                                                                                                                                       |
+| Module          | Responsibility                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `args.ts`       | Parses flags with `node:util` `parseArgs` into a typed options object, or returns a usage error.                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `render.ts`     | Calls pele's `render()` and returns `{ ok: true, svg }` or `{ ok: false, diagnostic }`.                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `styling.ts`    | Turns the styling options and the CSS file's text into one value, `{ mode, variables, extraCss }`, plus warnings, or a diagnostic. It chooses the mode, layers the palette (the `-t` theme, then the CSS file, per variable) and sorts the file into `--pele-*` variables and extra CSS with a small scanner.                                                                                                                                                                                             |
+| `theme.ts`      | Defines the built-in themes as sets of `--pele-*` values. In dynamic mode, sets a palette in the root `<svg>` element's `style` attribute so it applies to that SVG only. Paints the `--pele-bg` background behind the diagram.                                                                                                                                                                                                                                                                           |
+| `static.ts`     | `resolveStatic(svg, palette)` replaces every `var()` in the SVG's attributes with its literal value, following CSS rules: the variable's value if the palette or the root `<svg>` defines it, otherwise the fallback. It resolves chains and removes the custom-property declarations from the root. It's stricter than CSS in one way: a cycle, or a defined variable whose value can't be resolved, is an error rather than a silent fallback, so a typo in a CSS file can't quietly change the colors. |
+| `var.ts`        | The `var()` scanner: balanced parentheses, strings, and the fallback after the first top-level comma. Used by static output, and kept separate so dynamic output can rewrite fallbacks with it.                                                                                                                                                                                                                                                                                                           |
+| `diagnostic.ts` | Formats an error as `flow.mmd:2:6: message` followed by the snippet. Standard input is named `<stdin>`.                                                                                                                                                                                                                                                                                                                                                                                                   |
 
 There is deliberately no renderer interface or plugin system. pele is the only
 renderer, and a seam with one adapter adds nothing.
@@ -94,6 +102,11 @@ renderer, and a seam with one adapter adds nothing.
   `-t` and `--css`; the mode from `--static` or `--dynamic`, defaulting to static when a
   palette is given and dynamic otherwise. With no styling options, the SVG is pele's
   output, unchanged ([ADR 0005](docs/adr/0005-no-theme-flag-leaves-svg-unthemed.md)).
+- **Static output contains no `var()`:** every color, weight, font and radius is a literal
+  value, and the background is painted (white with no palette), so renderers without CSS
+  variable support draw what a browser draws. It relies on pele defining custom
+  properties only on the root `<svg>`; a test over every diagram type checks that. A
+  `var()` that can't be resolved exits 1 rather than drawing black.
 - **CSS files:** `--pele-*` declarations in top-level rules for `:root`, `svg`, `.pele` or
   `.pele-<diagram type>` form the palette. Everything else is extra CSS, which static mode
   rejects with a `file:line:column` diagnostic. Unknown `--pele-*` names warn and are
@@ -117,6 +130,9 @@ renderer, and a seam with one adapter adds nothing.
   the real library.
 - `cli.test.ts` runs the real command for a few end-to-end cases, such as reading
   standard input and checking exit codes.
+- `rasterize.test.ts` draws `-t dark` output with `rsvg-convert` and reads pixels with
+  ImageMagick's `magick`, to catch colors that only a browser would show. It's skipped
+  when either tool is missing.
 
 ## Build and install
 

@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { XMLParser, XMLValidator } from "fast-xml-parser";
 import { render as peleRender } from "pele";
 import { type IO, run } from "../src/run.ts";
@@ -261,14 +261,17 @@ test("reports an unlisted file error by its reason alone, without repeating the 
 
 const flowchart = "flowchart LR\n  A --> B\n";
 
-test("-t dark writes the dark colors into the SVG", async () => {
-  const { io, out } = memoryIO(flowchart);
+test("-t dark bakes the dark colors into a sequence diagram's participant boxes and background", async () => {
+  const source = await Bun.file(new URL("fixtures/diagrams/sequence.mmd", import.meta.url)).text();
+  const { io, out } = memoryIO(source);
 
   const code = await run(["-t", "dark"], io);
 
   expect(code).toBe(0);
-  expect(out.stdout).toStartWith("<svg");
-  expect(out.stdout).toMatch(/^<svg [^>]*style="[^"]*--pele-bg:#100f0f;[^"]*--pele-fg:#cecdc3;/);
+  expect(out.stdout).toMatch(/^<svg [^>]*><rect [^>]*fill="#100f0f"\/>/);
+  expect(out.stdout).toMatch(
+    /<g class="[^"]*pele-actor-participant[^"]*"[^>]*><rect [^>]*fill="#1c1b1a" stroke="#403e3c"/,
+  );
 });
 
 test("-t scopes its colors to this SVG, with no stylesheet that would restyle other SVGs on a page", async () => {
@@ -286,7 +289,7 @@ test("-t paints the theme's background behind the whole diagram, before any of p
   const code = await run(["-t", "dark"], io);
 
   expect(code).toBe(0);
-  const background = '<rect x="0" y="0" width="160" height="64" fill="var(--pele-bg,#fff)"/>';
+  const background = '<rect x="0" y="0" width="160" height="64" fill="#100f0f"/>';
   expect(out.stdout).toContain(background);
   expect(out.stdout.indexOf(background)).toBeLessThan(out.stdout.indexOf("<g"));
 });
@@ -298,7 +301,7 @@ test("-t with -o writes the themed SVG to the file", async () => {
 
   expect(code).toBe(0);
   expect(out.stdout).toBe("");
-  expect(out.files["flow.svg"]).toMatch(/^<svg [^>]*style="[^"]*--pele-bg:#100f0f;/);
+  expect(out.files["flow.svg"]).toMatch(/^<svg [^>]*><rect [^>]*fill="#100f0f"\/>/);
 });
 
 test("--theme light writes pele's default light colors explicitly", async () => {
@@ -307,7 +310,7 @@ test("--theme light writes pele's default light colors explicitly", async () => 
   const code = await run(["--theme", "light"], io);
 
   expect(code).toBe(0);
-  expect(out.stdout).toMatch(/^<svg [^>]*style="[^"]*--pele-bg:#ffffff;[^"]*--pele-fg:#1f1f1f;/);
+  expect(out.stdout).toMatch(/^<svg [^>]*fill="#1f1f1f"[^>]*><rect [^>]*fill="#ffffff"\/>/);
 });
 
 test("without -t the SVG is byte-identical to pele's own render", async () => {
@@ -345,14 +348,14 @@ test("--static and --dynamic together are a usage error", async () => {
 
 const brandCss = ":root {\n  --pele-bg: #fffcf0;\n  --pele-fg: #100f0f;\n}\n";
 
-test("--css writes the file's --pele-* colors into the SVG", async () => {
+test("--css bakes the file's --pele-* colors into the SVG", async () => {
   const { io, out } = memoryIO(flowchart, { "brand.css": brandCss });
 
   const code = await run(["--css", "brand.css"], io);
 
   expect(code).toBe(0);
   expect(out.stderr).toBe("");
-  expect(out.stdout).toMatch(/^<svg [^>]*style="[^"]*--pele-bg:#fffcf0;[^"]*--pele-fg:#100f0f;/);
+  expect(out.stdout).toMatch(/^<svg [^>]*fill="#100f0f"[^>]*><rect [^>]*fill="#fffcf0"\/>/);
 });
 
 const extraCss = ":root { --pele-bg: #fffcf0; }\n.pele-node rect { rx: 8; }\n";
@@ -431,7 +434,7 @@ test("an unknown --pele-* variable in --css warns on standard error and still re
   const code = await run(["--css", "brand.css"], io);
 
   expect(code).toBe(0);
-  expect(out.stdout).toMatch(/^<svg [^>]*style="[^"]*--pele-backgrond:#fff;/);
+  expect(out.stdout).toStartWith("<svg");
   expect(out.stderr).toStartWith(
     "brand.css:1:9: warning: unknown variable --pele-backgrond; known variables: --pele-bg,",
   );
@@ -443,15 +446,13 @@ test("--css without --pele-bg paints pele's default white background, not black"
   const code = await run(["--css", "brand.css"], io);
 
   expect(code).toBe(0);
-  expect(out.stdout).toContain(
-    '<rect x="0" y="0" width="160" height="64" fill="var(--pele-bg,#fff)"/>',
-  );
+  expect(out.stdout).toContain('<rect x="0" y="0" width="160" height="64" fill="#fff"/>');
 });
 
 test.each([[["--css", "brand.css"]], [["-t", "dark", "--css", "brand.css"]]])(
   "%p gives well-formed XML even when palette values contain markup characters",
   async (args) => {
-    const css = `:root {\n  --pele-font: "A & B", 'C', serif;\n  --pele-accent: url("x?a=1&b=<2>");\n  --pele-fg: "]]>";\n}\n`;
+    const css = `:root {\n  --pele-font: "A & B", '<C>', serif;\n  --pele-fg: "]]>";\n}\n`;
     const { io, out } = memoryIO(flowchart, { "brand.css": css });
 
     const code = await run(args, io);
@@ -461,8 +462,54 @@ test.each([[["--css", "brand.css"]], [["-t", "dark", "--css", "brand.css"]]])(
     const root = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: "" }).parse(
       out.stdout,
     ).svg;
-    expect(root.style).toContain(`--pele-font:"A & B", 'C', serif;`);
-    expect(root.style).toContain(`--pele-accent:url("x?a=1&b=<2>");`);
-    expect(root.style).toContain(`--pele-fg:"]]>";`);
+    expect(root.style).toContain(`font-family:"A & B", '<C>', serif`);
+    expect(root.fill).toBe(`"]]>"`);
   },
 );
+
+const fixtureDir = new URL("fixtures/diagrams/", import.meta.url);
+const fixtures = Array.from(new Bun.Glob("*.mmd").scanSync(fixtureDir.pathname)).sort();
+
+test("there is a fixture for every diagram type", () => {
+  expect(fixtures).toHaveLength(33);
+});
+
+describe.each([[["-t", "light"]], [["-t", "dark"]], [["--static"]]])(
+  "static output with %p",
+  (args) => {
+    test.each(fixtures)("%s contains no var()", async (fixture) => {
+      const source = await Bun.file(new URL(fixture, fixtureDir)).text();
+      const { io, out } = memoryIO(source);
+
+      const code = await run(args, io);
+
+      expect(code).toBe(0);
+      expect(out.stdout).toStartWith("<svg");
+      expect(out.stdout).not.toContain("var(");
+    });
+  },
+);
+
+test("--static alone bakes in pele's default colors and a white background", async () => {
+  const { io, out } = memoryIO(flowchart);
+
+  const code = await run(["--static"], io);
+
+  expect(code).toBe(0);
+  expect(out.stdout).toMatch(/^<svg [^>]*fill="#1f1f1f"[^>]*><rect [^>]*fill="#fff"\/>/);
+});
+
+test("a --css value that refers to an undefined variable exits 1 in static mode and leaves -o untouched", async () => {
+  const { io, out } = memoryIO(flowchart, {
+    "brand.css": ":root { --pele-bg: var(--brand-paper); }\n",
+    "flow.svg": "<svg>old</svg>",
+  });
+
+  const code = await run(["--css", "brand.css", "-o", "flow.svg"], io);
+
+  expect(code).toBe(1);
+  expect(out.stderr).toBe(
+    "pele: can't resolve var(--brand-paper): it has no value and no fallback\n",
+  );
+  expect(out.files["flow.svg"]).toBe("<svg>old</svg>");
+});

@@ -1,0 +1,11 @@
+requirementDiagram
+  requirement fast {
+    id: 1
+    text: Render quickly
+    risk: low
+    verifymethod: test
+  }
+  element cli {
+    type: tool
+  }
+  cli - satisfies -> fast

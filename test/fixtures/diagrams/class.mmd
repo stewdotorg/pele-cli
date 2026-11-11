@@ -1,0 +1,8 @@
+classDiagram
+  class Animal {
+    <<abstract>>
+    +String name
+    +speak() void
+  }
+  Animal <|-- Dog
+  note for Dog "Barks"
