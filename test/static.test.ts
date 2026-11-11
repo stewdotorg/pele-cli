@@ -85,6 +85,12 @@ test("a > inside an earlier attribute value doesn't hide later attributes from r
   expect(resolved(svg)).toBe('<svg><g aria-label="A > B" fill="#1f1f1f"/></svg>');
 });
 
+test("the root's custom properties are read when an earlier root attribute value contains a >", () => {
+  const svg = '<svg aria-label="A > B" style="--_s:#f3f3f3"><rect fill="var(--_s)"/></svg>';
+
+  expect(resolved(svg)).toBe('<svg aria-label="A > B" style=""><rect fill="#f3f3f3"/></svg>');
+});
+
 test("the root's custom properties are removed whatever whitespace precedes its style attribute", () => {
   const svg = '<svg\tstyle="max-width:100%;--_s:#fff"><rect fill="var(--_s)"/></svg>';
 
