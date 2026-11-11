@@ -61,11 +61,16 @@ Every render is dynamic or static, chosen separately from the colors. Dynamic ou
 
 Without `--static` or `--dynamic`, the mode follows from the colors:
 
+| Command                         | Mode    |
+| ------------------------------- | ------- |
+| `pele flow.mmd`                 | dynamic |
+| `pele -t dark flow.mmd`         | static  |
+| `pele --css brand.css flow.mmd` | static  |
+
+`--static` or `--dynamic` overrides that default either way:
+
 | Command                           | Mode                                     |
 | --------------------------------- | ---------------------------------------- |
-| `pele flow.mmd`                   | dynamic                                  |
-| `pele -t dark flow.mmd`           | static                                   |
-| `pele --css brand.css flow.mmd`   | static                                   |
 | `pele -t dark --dynamic flow.mmd` | dynamic, with dark as the default colors |
 | `pele --static flow.mmd`          | static, with pele's default colors       |
 
