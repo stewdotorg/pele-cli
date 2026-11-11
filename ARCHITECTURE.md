@@ -37,7 +37,7 @@ src/
   styling.ts     options and CSS file → mode, palette and extra CSS, or a diagnostic
   theme.ts       built-in themes; writes a palette and background into the SVG
   static.ts      static mode: replaces every var() in the SVG with its literal value
-  var.ts         finds each var(name, fallback) in a CSS value
+  css.ts         CSS scanning: rules, declarations, and each var(name, fallback) in a value
   xml.ts         escapes and decodes XML attribute values
   diagnostic.ts  formats "file:line:column: message" plus the source snippet
 test/
@@ -81,10 +81,10 @@ use.
 |---|---|
 | `args.ts` | Parses flags with `node:util` `parseArgs` into a typed options object, or returns a usage error. |
 | `render.ts` | Calls pele's `render()` and returns `{ ok: true, svg }` or `{ ok: false, diagnostic }`. |
-| `styling.ts` | Turns the styling options and the CSS file's text into one value, `{ mode, variables, extraCss }`, plus warnings, or a diagnostic. It chooses the mode, layers the palette (the `-t` theme, then the CSS file, per variable) and sorts the file into `--pele-*` variables and extra CSS with a small scanner. |
+| `styling.ts` | Turns the styling options and the CSS file's text into one value, `{ mode, variables, extraCss }`, plus warnings, or a diagnostic. It chooses the mode, layers the palette (the `-t` theme, then the CSS file, per variable) and sorts the file into `--pele-*` variables and extra CSS. |
 | `theme.ts` | Defines the built-in themes as sets of `--pele-*` values. In dynamic mode, sets a palette in the root `<svg>` element's `style` attribute so it applies to that SVG only. Paints the `--pele-bg` background behind the diagram. |
 | `static.ts` | `resolveStatic(svg, palette)` replaces every `var()` in the SVG's attributes with its literal value, following CSS rules: the variable's value if the palette or the root `<svg>` defines it, otherwise the fallback. It resolves chains and removes the custom-property declarations from the root. It's stricter than CSS in one way: a cycle, or a defined variable whose value can't be resolved, is an error rather than a silent fallback, so a typo in a CSS file can't quietly change the colors. |
-| `var.ts` | The `var()` scanner: balanced parentheses, strings, and the fallback after the first top-level comma. Used by static output, and kept separate so dynamic output can rewrite fallbacks with it. |
+| `css.ts` | CSS scanning, aware of comments, strings, braces and parentheses: splits a stylesheet into rules and declarations for `styling.ts`, and finds each `var(name, fallback)` in a value for `static.ts`. Any other CSS processing belongs here too. |
 | `diagnostic.ts` | Formats an error as `flow.mmd:2:6: message` followed by the snippet. Standard input is named `<stdin>`. |
 
 There is deliberately no renderer interface or plugin system. pele is the only
