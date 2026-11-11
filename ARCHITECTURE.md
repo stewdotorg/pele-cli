@@ -79,16 +79,34 @@ These are private to `run`. Each is a pure function that returns a result instea
 throwing, so `run` is the only place that decides what to print and which exit code to
 use.
 
-| Module | Responsibility |
-|---|---|
-| `args.ts` | Parses flags with `node:util` `parseArgs` into a typed options object, or returns a usage error. |
-| `render.ts` | Calls pele's `render()` and returns `{ ok: true, svg }` or `{ ok: false, diagnostic }`. |
-| `styling.ts` | Turns the styling options and the CSS file's text into one value, `{ mode, variables, extraCss }`, plus warnings, or a diagnostic. It chooses the mode, layers the palette (the `-t` theme, then the CSS file, per variable) and sorts the file into `--pele-*` variables and extra CSS. |
-| `theme.ts` | Defines the built-in themes as sets of `--pele-*` values. Paints the `--pele-bg` background behind the diagram. |
-| `dynamic.ts` | `applyDefaults(svg, palette, extraCss)` writes each palette value as the fallback of every `var()` of that variable in the SVG's attributes, including pele's private aliases on the root, and never declares `--pele-*` variables itself, so page CSS that sets them still wins. It paints the background, and embeds extra CSS verbatim in one `<style>` element, in CDATA, as the root's first child. It edits text in place, so everything else stays byte-identical to pele's output. |
-| `static.ts` | `resolveStatic(svg, palette)` replaces every `var()` in the SVG's attributes with its literal value, following CSS rules: the variable's value if the palette or the root `<svg>` defines it, otherwise the fallback. It resolves chains and removes the custom-property declarations from the root. It's stricter than CSS in one way: a cycle, or a defined variable whose value can't be resolved, is an error rather than a silent fallback, so a typo in a CSS file can't quietly change the colors. |
-| `css.ts` | CSS scanning, aware of comments, strings, braces and parentheses: splits a stylesheet into rules and declarations for `styling.ts`, and finds each `var(name, fallback)` in a value for `static.ts` and `dynamic.ts`. Any other CSS processing belongs here too. |
-| `diagnostic.ts` | Formats an error as `flow.mmd:2:6: message` followed by the snippet. Standard input is named `<stdin>`. |
+- `args.ts`: Parses flags with `node:util` `parseArgs` into a typed options object, or
+  returns a usage error.
+- `render.ts`: Calls pele's `render()` and returns `{ ok: true, svg }` or `{ ok: false,
+  diagnostic }`.
+- `styling.ts`: Turns the styling options and the CSS file's text into one value, `{ mode,
+  variables, extraCss }`, plus warnings, or a diagnostic. It chooses the mode, layers the
+  palette (the `-t` theme, then the CSS file, per variable) and sorts the file into
+  `--pele-*` variables and extra CSS.
+- `theme.ts`: Defines the built-in themes as sets of `--pele-*` values. Paints the
+  `--pele-bg` background behind the diagram.
+- `dynamic.ts`: `applyDefaults(svg, palette, extraCss)` writes each palette value as the
+  fallback of every `var()` of that variable in the SVG's attributes, including pele's
+  private aliases on the root, and never declares `--pele-*` variables itself, so page CSS
+  that sets them still wins. It paints the background, and embeds extra CSS verbatim in
+  one `<style>` element, in CDATA, as the root's first child. It edits text in place, so
+  everything else stays byte-identical to pele's output.
+- `static.ts`: `resolveStatic(svg, palette)` replaces every `var()` in the SVG's
+  attributes with its literal value, following CSS rules: the variable's value if the
+  palette or the root `<svg>` defines it, otherwise the fallback. It resolves chains and
+  removes the custom-property declarations from the root. It's stricter than CSS in one
+  way: a cycle, or a defined variable whose value can't be resolved, is an error rather
+  than a silent fallback, so a typo in a CSS file can't quietly change the colors.
+- `css.ts`: CSS scanning, aware of comments, strings, braces and parentheses: splits a
+  stylesheet into rules and declarations for `styling.ts`, and finds each `var(name,
+  fallback)` in a value for `static.ts` and `dynamic.ts`. Any other CSS processing belongs
+  here too.
+- `diagnostic.ts`: Formats an error as `flow.mmd:2:6: message` followed by the snippet.
+  Standard input is named `<stdin>`.
 
 There is deliberately no renderer interface or plugin system. pele is the only
 renderer, and a seam with one adapter adds nothing.

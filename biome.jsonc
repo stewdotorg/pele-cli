@@ -1,8 +1,15 @@
 {
 	"$schema": "https://biomejs.dev/schemas/2.6.7/schema.json",
+	"vcs": {
+		"enabled": true,
+		"clientKind": "git",
+		"useIgnoreFile": true
+	},
 	"files": {
-		// An allowlist, so Biome never walks into hidden folders, some of which are symlinks outside the repo.
-		"includes": ["src/**", "test/**", "docs/**", "*.md", "*.json", "*.jsonc", "!docs/examples/*.svg"]
+		// Hidden folders are skipped: some are local tooling or symlinks outside the repo. To format and
+		// lint one, such as .github/, add it after "!.*/**", as in ".github/**"; see docs/CONTRIBUTING.md.
+		// Biome reads only the repo's .gitignore, so the personal CLAUDE.local.md is listed here too.
+		"includes": ["**", "!.*/**", "!!CLAUDE.local.md", "!docs/examples/*.svg"]
 	},
 	"formatter": {
 		"enabled": true,
@@ -32,7 +39,8 @@
 		},
 		"formatter": {
 			"enabled": true,
-			"proseWrap": "preserve"
+			"proseWrap": "preserve",
+			"formatEmbeds": false
 		}
 	},
 	"assist": {
