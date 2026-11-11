@@ -90,6 +90,9 @@ test.each(["--help", "-h"])("%s prints usage listing every option to standard ou
   expect(out.stdout).toContain("-h, --help");
   expect(out.stdout).toContain("-V, --version");
   expect(out.stdout).toContain("-t, --theme");
+  expect(out.stdout).toContain("-c, --css <file>");
+  expect(out.stdout).toContain("--static");
+  expect(out.stdout).toContain("--dynamic");
   expect(out.stderr).toBe("");
 });
 
@@ -271,7 +274,7 @@ test("-t paints the theme's background behind the whole diagram, before any of p
   const code = await run(["-t", "dark"], io);
 
   expect(code).toBe(0);
-  const background = '<rect x="0" y="0" width="160" height="64" fill="var(--pele-bg)"/>';
+  const background = '<rect x="0" y="0" width="160" height="64" fill="var(--pele-bg,#fff)"/>';
   expect(out.stdout).toContain(background);
   expect(out.stdout.indexOf(background)).toBeLessThan(out.stdout.indexOf("<g"));
 });
@@ -312,4 +315,109 @@ test("an unknown theme lists the valid themes on standard error and exits 2", as
   expect(code).toBe(2);
   expect(out.stdout).toBe("");
   expect(out.stderr).toBe("pele: unknown theme 'solarized'; valid themes: light, dark\nTry 'pele --help' for more information.\n");
+});
+
+test("--static and --dynamic together are a usage error", async () => {
+  const { io, out } = memoryIO(flowchart);
+
+  const code = await run(["--static", "--dynamic"], io);
+
+  expect(code).toBe(2);
+  expect(out.stdout).toBe("");
+  expect(out.stderr).toBe(
+    "pele: --static and --dynamic can't be used together\nTry 'pele --help' for more information.\n",
+  );
+});
+
+const brandCss = ":root {\n  --pele-bg: #fffcf0;\n  --pele-fg: #100f0f;\n}\n";
+
+test("--css writes the file's --pele-* colors into the SVG", async () => {
+  const { io, out } = memoryIO(flowchart, { "brand.css": brandCss });
+
+  const code = await run(["--css", "brand.css"], io);
+
+  expect(code).toBe(0);
+  expect(out.stderr).toBe("");
+  expect(out.stdout).toMatch(/^<svg [^>]*style="[^"]*--pele-bg:#fffcf0;[^"]*--pele-fg:#100f0f;/);
+});
+
+const extraCss = ":root { --pele-bg: #fffcf0; }\n.pele-node rect { rx: 8; }\n";
+const staticOnly =
+  "extra.css:2:1: only --pele-* variables are supported with --static\n.pele-node rect { rx: 8; }\n^\n";
+
+test.each([
+  [["--css", "extra.css"]],
+  [["-t", "dark", "--css", "extra.css"]],
+  [["--static", "--css", "extra.css"]],
+])("%p is static, so CSS beyond --pele-* variables is an error that leaves -o untouched", async (args) => {
+  const { io, out } = memoryIO(flowchart, { "extra.css": extraCss, "flow.svg": "<svg>old</svg>" });
+
+  const code = await run([...args, "-o", "flow.svg"], io);
+
+  expect(code).toBe(1);
+  expect(out.stderr).toBe(staticOnly);
+  expect(out.files["flow.svg"]).toBe("<svg>old</svg>");
+});
+
+test("--dynamic accepts CSS beyond --pele-* variables", async () => {
+  const { io, out } = memoryIO(flowchart, { "extra.css": extraCss });
+
+  const code = await run(["--dynamic", "--css", "extra.css"], io);
+
+  expect(code).toBe(0);
+  expect(out.stderr).toBe("");
+  expect(out.stdout).toStartWith("<svg");
+});
+
+test("--css - is a usage error, because standard input may be the diagram", async () => {
+  const { io, out } = memoryIO(flowchart);
+
+  const code = await run(["--css", "-"], io);
+
+  expect(code).toBe(2);
+  expect(out.stdout).toBe("");
+  expect(out.stderr).toBe(
+    "pele: --css can't read standard input; give it a file\nTry 'pele --help' for more information.\n",
+  );
+});
+
+test("--css without a file is a usage error", async () => {
+  const { io, out } = memoryIO(flowchart);
+
+  const code = await run(["--css"], io);
+
+  expect(code).toBe(2);
+  expect(out.stderr).toStartWith("pele: Option '-c, --css <value>' argument missing\n");
+});
+
+test("a --css file that can't be read is reported as pele: <path>: <reason> and exits 1", async () => {
+  const { io, out } = memoryIO(flowchart);
+  io.readFile = async (path) => {
+    throw Object.assign(new Error(`ENOENT: no such file or directory, open '${path}'`), { code: "ENOENT" });
+  };
+
+  const code = await run(["--css", "brand.css"], io);
+
+  expect(code).toBe(1);
+  expect(out.stdout).toBe("");
+  expect(out.stderr).toBe("pele: brand.css: No such file or directory\n");
+});
+
+test("an unknown --pele-* variable in --css warns on standard error and still renders", async () => {
+  const { io, out } = memoryIO(flowchart, { "brand.css": ":root { --pele-backgrond: #fff; }\n" });
+
+  const code = await run(["--css", "brand.css"], io);
+
+  expect(code).toBe(0);
+  expect(out.stdout).toMatch(/^<svg [^>]*style="[^"]*--pele-backgrond:#fff;/);
+  expect(out.stderr).toStartWith("brand.css:1:9: warning: unknown variable --pele-backgrond; known variables: --pele-bg,");
+});
+
+test("--css without --pele-bg paints pele's default white background, not black", async () => {
+  const { io, out } = memoryIO(flowchart, { "brand.css": ":root { --pele-fg: #100f0f; }\n" });
+
+  const code = await run(["--css", "brand.css"], io);
+
+  expect(code).toBe(0);
+  expect(out.stdout).toContain('<rect x="0" y="0" width="160" height="64" fill="var(--pele-bg,#fff)"/>');
 });

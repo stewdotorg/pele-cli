@@ -54,16 +54,19 @@ export function isThemeName(name: string): name is ThemeName {
   return Object.hasOwn(themes, name);
 }
 
+/** The theme's colors, keyed by full variable name such as `--pele-bg`. Returns a new map each call, so callers may change it. */
+export function themeVariables(name: ThemeName): Map<string, string> {
+  return new Map(Object.entries(themes[name]).map(([variable, value]) => [`--pele-${variable}`, value]));
+}
+
 /**
- * Set every `--pele-*` variable of the theme in the root `<svg>` element's `style` attribute,
+ * Set every `--pele-*` variable in `variables` in the root `<svg>` element's `style` attribute,
  * so the colors apply to this SVG only, even when it is inlined in a page with other SVGs.
- * Also paint the theme's background behind the diagram, which pele leaves transparent.
+ * Also paint a `--pele-bg` background (white when unset) behind the diagram, which pele leaves transparent.
  * Expects pele's output: the first `>` in `svg` must close the root `<svg>` tag.
  */
-export function applyTheme(svg: string, name: ThemeName): string {
-  const declarations = Object.entries(themes[name])
-    .map(([variable, value]) => `--pele-${variable}:${value};`)
-    .join("");
+export function applyPalette(svg: string, variables: Map<string, string>): string {
+  const declarations = [...variables].map(([variable, value]) => `${variable}:${value};`).join("");
   const rootEnd = svg.indexOf(">");
   const rootTag = svg.slice(0, rootEnd);
   const styled = /\sstyle="/.test(rootTag)
@@ -75,5 +78,5 @@ export function applyTheme(svg: string, name: ThemeName): string {
 function background(rootTag: string): string {
   const viewBox = /\sviewBox="([^"]*)"/.exec(rootTag)?.[1]?.trim().split(/[\s,]+/);
   const [x, y, width, height] = viewBox?.length === 4 ? viewBox : ["0", "0", "100%", "100%"];
-  return `<rect x="${x}" y="${y}" width="${width}" height="${height}" fill="var(--pele-bg)"/>`;
+  return `<rect x="${x}" y="${y}" width="${width}" height="${height}" fill="var(--pele-bg,#fff)"/>`;
 }
