@@ -44,28 +44,15 @@ export type ArgsResult = { ok: true; options: Options } | { ok: false; message: 
  * show to the user as is.
  */
 export function parse(argv: string[]): ArgsResult {
-  let values;
-  let positionals;
+  let flags: ReturnType<typeof parseFlags>;
   try {
-    ({ values, positionals } = parseArgs({
-      args: argv,
-      options: {
-        output: { type: "string", short: "o" },
-        theme: { type: "string", short: "t" },
-        css: { type: "string", short: "c" },
-        static: { type: "boolean", default: false },
-        dynamic: { type: "boolean", default: false },
-        help: { type: "boolean", short: "h", default: false },
-        version: { type: "boolean", short: "V", default: false },
-      },
-      allowPositionals: true,
-      strict: true,
-    }));
+    flags = parseFlags(argv);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     // With positionals allowed, parseArgs appends advice about `--` that buries the error.
     return { ok: false, message: message.replace(/\. To specify a positional argument[\s\S]*$/, "") };
   }
+  const { values, positionals } = flags;
   const [input, extra] = positionals;
   if (extra !== undefined) {
     return { ok: false, message: `Unexpected argument '${extra}': pele renders one diagram` };
@@ -92,4 +79,21 @@ export function parse(argv: string[]): ArgsResult {
       css: values.css,
     },
   };
+}
+
+function parseFlags(argv: string[]) {
+  return parseArgs({
+    args: argv,
+    options: {
+      output: { type: "string", short: "o" },
+      theme: { type: "string", short: "t" },
+      css: { type: "string", short: "c" },
+      static: { type: "boolean", default: false },
+      dynamic: { type: "boolean", default: false },
+      help: { type: "boolean", short: "h", default: false },
+      version: { type: "boolean", short: "V", default: false },
+    },
+    allowPositionals: true,
+    strict: true,
+  });
 }
