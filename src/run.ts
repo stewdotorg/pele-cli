@@ -1,10 +1,11 @@
 import { version } from "../package.json";
 import { parse, usage } from "./args.ts";
 import { formatDiagnostic } from "./diagnostic.ts";
+import { applyDefaults } from "./dynamic.ts";
 import { render } from "./render.ts";
 import { resolveStatic } from "./static.ts";
 import { resolveStyling } from "./styling.ts";
-import { applyPalette, paintBackground } from "./theme.ts";
+import { paintBackground } from "./theme.ts";
 
 /** All process I/O available to `run`; `stdout` and `stderr` write `data` verbatim, adding no newline. */
 export interface IO {
@@ -78,8 +79,7 @@ export async function run(argv: string[], io: IO): Promise<number> {
     }
     svg = resolved.svg;
   } else {
-    // With no palette, pele's SVG must pass through byte-for-byte (ADR 0005).
-    svg = variables.size ? applyPalette(result.svg, variables) : result.svg;
+    svg = applyDefaults(result.svg, variables, styling.styling.extraCss);
   }
   if (output !== undefined) {
     try {
