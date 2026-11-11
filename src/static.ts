@@ -1,4 +1,4 @@
-import { replaceVars } from "./var.ts";
+import { replaceVars } from "./css.ts";
 import { decodeAttribute, escapeAttribute } from "./xml.ts";
 
 export type StaticResult = { ok: true; svg: string } | { ok: false; message: string };
