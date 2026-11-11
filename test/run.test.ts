@@ -446,3 +446,13 @@ test("--css without --pele-bg paints pele's default white background, not black"
     '<rect x="0" y="0" width="160" height="64" fill="var(--pele-bg,#fff)"/>',
   );
 });
+
+test("--css values with quotes, ampersands or angle brackets are escaped in the SVG's style attribute", async () => {
+  const css = `:root { --pele-font: "Brand & Co", <serif>; }\n`;
+  const { io, out } = memoryIO(flowchart, { "brand.css": css });
+
+  const code = await run(["--css", "brand.css"], io);
+
+  expect(code).toBe(0);
+  expect(out.stdout).toContain(`--pele-font:&quot;Brand &amp; Co&quot;, &lt;serif>;`);
+});

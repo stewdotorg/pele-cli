@@ -68,13 +68,20 @@ export function themeVariables(name: ThemeName): Map<string, string> {
  * Expects pele's output: the first `>` in `svg` must close the root `<svg>` tag.
  */
 export function applyPalette(svg: string, variables: Map<string, string>): string {
-  const declarations = [...variables].map(([variable, value]) => `${variable}:${value};`).join("");
+  const declarations = [...variables]
+    .map(([variable, value]) => `${variable}:${escapeAttribute(value)};`)
+    .join("");
   const rootEnd = svg.indexOf(">");
   const rootTag = svg.slice(0, rootEnd);
   const styled = /\sstyle="/.test(rootTag)
     ? rootTag.replace(/(\sstyle=")/, `$1${declarations}`)
     : `${rootTag} style="${declarations}"`;
   return `${styled}>${background(rootTag)}${svg.slice(rootEnd + 1)}`;
+}
+
+/** Escape `text` for use inside a double-quoted XML attribute. */
+function escapeAttribute(text: string): string {
+  return text.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;");
 }
 
 function background(rootTag: string): string {
