@@ -4,7 +4,7 @@
 - Build behavior test-first. Most tests drive `run()` with in-memory I/O and the real pele library; don't mock pele.
 - Record a decision as a new ADR only when it's hard to reverse, would surprise a future reader, and came from a real trade-off. See `docs/adr/README.md`.
 - Commit messages describe the change itself. Don't reference issue or ticket IDs, or the tool that tracks them, in commit messages, code or comments.
-- `README.md` is for someone seeing the repo for the first time. Edit it only through a separate subagent whose brief is limited to the audience, the goal (clarity, usually through brevity) and the facts a newcomer needs. Don't invent features or steps; report gaps instead.
+- `README.md` is for someone seeing the repo for the first time. Edit it only through a separate subagent whose brief is limited to the audience, the goal (clarity, usually through brevity) and the facts a newcomer needs. Don't invent features or steps; report gaps instead. A formatter's changes to it, such as a Biome run, are mechanical: apply those directly.
 
 ## Commands
 
