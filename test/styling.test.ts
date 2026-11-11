@@ -1,6 +1,5 @@
 import { expect, test } from "bun:test";
-import type { Diagnostic } from "../src/diagnostic.ts";
-import { resolveStyling, type Styling } from "../src/styling.ts";
+import { type CssDiagnostic, resolveStyling, type Styling } from "../src/styling.ts";
 
 function resolved(request: Parameters<typeof resolveStyling>[0]): Styling {
   const result = resolveStyling(request);
@@ -8,14 +7,17 @@ function resolved(request: Parameters<typeof resolveStyling>[0]): Styling {
   return result.styling;
 }
 
-function rejected(request: Parameters<typeof resolveStyling>[0]): Diagnostic {
+function rejected(request: Parameters<typeof resolveStyling>[0]): CssDiagnostic {
   const result = resolveStyling(request);
   if (result.ok) throw new Error("expected a diagnostic, got styling");
   return result.diagnostic;
 }
 
 test("--css values override the -t theme per variable, keeping the theme's other values", () => {
-  const styling = resolved({ theme: "dark", css: ":root { --pele-bg: #000000; }" });
+  const styling = resolved({
+    theme: "dark",
+    css: { name: "brand.css", text: ":root { --pele-bg: #000000; }" },
+  });
 
   expect(styling.variables.get("--pele-bg")).toBe("#000000");
   expect(styling.variables.get("--pele-fg")).toBe("#cecdc3");
@@ -25,7 +27,10 @@ test("--css values override the -t theme per variable, keeping the theme's other
 test("a rule under another selector is kept as extra CSS, not read into the palette", () => {
   const styling = resolved({
     mode: "dynamic",
-    css: ":root { --pele-bg: #fffcf0; }\n.pele-node { --pele-fg: red; }\n",
+    css: {
+      name: "brand.css",
+      text: ":root { --pele-bg: #fffcf0; }\n.pele-node { --pele-fg: red; }\n",
+    },
   });
 
   expect(styling.variables).toEqual(new Map([["--pele-bg", "#fffcf0"]]));
@@ -35,7 +40,9 @@ test("a rule under another selector is kept as extra CSS, not read into the pale
 test.each([":root", "svg", ".pele", ".pele-sequence", ".pele-gitGraph"])(
   "%s is a palette selector",
   (selector) => {
-    const styling = resolved({ css: `${selector} { --pele-accent: #205ea6; }` });
+    const styling = resolved({
+      css: { name: "brand.css", text: `${selector} { --pele-accent: #205ea6; }` },
+    });
 
     expect(styling.variables).toEqual(new Map([["--pele-accent", "#205ea6"]]));
     expect(styling.extraCss).toBeNull();
@@ -44,7 +51,10 @@ test.each([":root", "svg", ".pele", ".pele-sequence", ".pele-gitGraph"])(
 
 test("a palette rule inside @media is extra CSS, kept whole", () => {
   const media = "@media (prefers-color-scheme: dark) {\n  .pele { --pele-bg: #100f0f; }\n}";
-  const styling = resolved({ mode: "dynamic", css: `.pele { --pele-bg: #fffcf0; }\n${media}\n` });
+  const styling = resolved({
+    mode: "dynamic",
+    css: { name: "brand.css", text: `.pele { --pele-bg: #fffcf0; }\n${media}\n` },
+  });
 
   expect(styling.variables).toEqual(new Map([["--pele-bg", "#fffcf0"]]));
   expect(styling.extraCss).toBe(media);
@@ -53,7 +63,10 @@ test("a palette rule inside @media is extra CSS, kept whole", () => {
 test("other declarations in a palette rule are extra CSS under the same selector", () => {
   const styling = resolved({
     mode: "dynamic",
-    css: ":root {\n  --text-primary: #2a2d32;\n  --pele-bg: #fffcf0;\n  color: red;\n}\n",
+    css: {
+      name: "brand.css",
+      text: ":root {\n  --text-primary: #2a2d32;\n  --pele-bg: #fffcf0;\n  color: red;\n}\n",
+    },
   });
 
   expect(styling.variables).toEqual(new Map([["--pele-bg", "#fffcf0"]]));
@@ -63,7 +76,7 @@ test("other declarations in a palette rule are extra CSS under the same selector
 test("comments are ignored, even when they contain braces, colons and semicolons", () => {
   const css =
     "/* brand { colors: here; } */\n:root {\n  /* --pele-fg: red; */\n  --pele-bg: #fffcf0; /* paper } */\n}\n";
-  const styling = resolved({ css });
+  const styling = resolved({ css: { name: "brand.css", text: css } });
 
   expect(styling.variables).toEqual(new Map([["--pele-bg", "#fffcf0"]]));
   expect(styling.extraCss).toBeNull();
@@ -71,7 +84,7 @@ test("comments are ignored, even when they contain braces, colons and semicolons
 
 test("semicolons and braces inside strings and parentheses stay part of the value", () => {
   const css = `.pele {\n  --pele-font: "Brand; Sans}", sans-serif;\n  --pele-bg: url(data:image/png;base64,AAAA);\n  --pele-fg: color-mix(in srgb, var(--ink, rgb(0 0 0)) 80%, white);\n}\n`;
-  const styling = resolved({ css });
+  const styling = resolved({ css: { name: "brand.css", text: css } });
 
   expect(styling.variables).toEqual(
     new Map([
@@ -83,9 +96,12 @@ test("semicolons and braces inside strings and parentheses stay part of the valu
 });
 
 test("!important on a --pele-* variable is an error pointing at it", () => {
-  const diagnostic = rejected({ css: ":root {\n  --pele-bg: #fff !important;\n}\n" });
+  const diagnostic = rejected({
+    css: { name: "brand.css", text: ":root {\n  --pele-bg: #fff !important;\n}\n" },
+  });
 
   expect(diagnostic).toEqual({
+    file: "brand.css",
     message: "!important isn't supported on --pele-* variables",
     position: {
       line: 2,
@@ -99,7 +115,8 @@ test("in static mode, extra CSS is an error pointing at the first rule or declar
   const css =
     ":root {\n  --pele-bg: #fffcf0;\n  color: red;\n}\n@media print { .pele { --pele-bg: white; } }\n";
 
-  expect(rejected({ mode: "static", css })).toEqual({
+  expect(rejected({ mode: "static", css: { name: "brand.css", text: css } })).toEqual({
+    file: "brand.css",
     message: "only --pele-* variables are supported with --static",
     position: { line: 3, column: 3, snippet: "  color: red;\n--^" },
   });
@@ -107,7 +124,10 @@ test("in static mode, extra CSS is an error pointing at the first rule or declar
 
 test("an unknown --pele-* name warns with the known names, and is still used", () => {
   const result = resolveStyling({
-    css: ":root {\n  --pele-backgrond: #fff;\n  --pele-radius: 0;\n  --pele-title-weight: 600;\n}\n",
+    css: {
+      name: "brand.css",
+      text: ":root {\n  --pele-backgrond: #fff;\n  --pele-radius: 0;\n  --pele-title-weight: 600;\n}\n",
+    },
   });
 
   if (!result.ok) throw new Error(result.diagnostic.message);
@@ -130,7 +150,7 @@ test("an unknown --pele-* name warns with the known names, and is still used", (
 test.each([
   [{}, "dynamic"],
   [{ theme: "dark" }, "static"],
-  [{ css: "" }, "static"],
+  [{ css: { name: "brand.css", text: "" } }, "static"],
   [{ theme: "dark", mode: "dynamic" }, "dynamic"],
   [{ mode: "static" }, "static"],
 ] as const)("%p resolves to %s mode", (request, mode) => {

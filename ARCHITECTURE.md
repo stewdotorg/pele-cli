@@ -83,10 +83,11 @@ use.
   returns a usage error.
 - `render.ts`: Calls pele's `render()` and returns `{ ok: true, svg }` or `{ ok: false,
   diagnostic }`.
-- `styling.ts`: Turns the styling options and the CSS file's text into one value, `{ mode,
-  variables, extraCss }`, plus warnings, or a diagnostic. It chooses the mode, layers the
-  palette (the `-t` theme, then the CSS file, per variable) and sorts the file into
-  `--pele-*` variables and extra CSS.
+- `styling.ts`: Turns the styling options and the CSS file, `{ name, text }`, into one value,
+  `{ mode, variables, extraCss }`, plus warnings, or a diagnostic. Each warning and
+  diagnostic carries the CSS file's name, since only the CSS file produces them. It chooses
+  the mode, layers the palette (the `-t` theme, then the CSS file, per variable) and sorts
+  the file into `--pele-*` variables and extra CSS.
 - `theme.ts`: Defines the built-in themes as sets of `--pele-*` values. Paints the
   `--pele-bg` background behind the diagram.
 - `dynamic.ts`: `applyDefaults(svg, palette, extraCss)` writes each palette value as the

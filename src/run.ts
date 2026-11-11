@@ -4,7 +4,7 @@ import { formatDiagnostic } from "./diagnostic.ts";
 import { applyDefaults } from "./dynamic.ts";
 import { render } from "./render.ts";
 import { resolveStatic } from "./static.ts";
-import { resolveStyling } from "./styling.ts";
+import { type CssFile, resolveStyling } from "./styling.ts";
 import { paintBackground } from "./theme.ts";
 
 /** All process I/O available to `run`; `stdout` and `stderr` write `data` verbatim, adding no newline. */
@@ -41,21 +41,21 @@ export async function run(argv: string[], io: IO): Promise<number> {
   }
 
   const { input, output, theme, mode, css } = args.options;
-  let cssText: string | undefined;
+  let cssFile: CssFile | undefined;
   if (css !== undefined) {
     try {
-      cssText = await io.readFile(css);
+      cssFile = { name: css, text: await io.readFile(css) };
     } catch (error) {
       io.stderr(`pele: ${css}: ${describeFileError(error)}\n`);
       return 1;
     }
   }
-  const styling = resolveStyling({ mode, theme, css: cssText });
+  const styling = resolveStyling({ mode, theme, css: cssFile });
   if (!styling.ok) {
-    io.stderr(formatDiagnostic(css!, styling.diagnostic));
+    io.stderr(formatDiagnostic(styling.diagnostic.file, styling.diagnostic));
     return 1;
   }
-  for (const warning of styling.warnings) io.stderr(formatDiagnostic(css!, warning));
+  for (const warning of styling.warnings) io.stderr(formatDiagnostic(warning.file, warning));
   let source: string;
   try {
     source = input === undefined ? await io.readStdin() : await io.readFile(input);
@@ -118,7 +118,8 @@ const fileErrorMessages: Record<string, string> = {
  */
 function describeFileError(error: unknown): string {
   const code = (error as { code?: unknown } | null)?.code;
-  if (typeof code === "string" && code in fileErrorMessages) return fileErrorMessages[code]!;
+  const known = typeof code === "string" ? fileErrorMessages[code] : undefined;
+  if (known !== undefined) return known;
   const message = error instanceof Error ? error.message : String(error);
   const reason = /^[A-Z0-9]+: (.+?)(?:, \w+ '.*')?$/s.exec(message)?.[1] ?? message;
   return reason.charAt(0).toUpperCase() + reason.slice(1);

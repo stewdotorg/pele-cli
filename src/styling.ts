@@ -12,16 +12,26 @@ export interface Styling {
   extraCss: string | null;
 }
 
+/** A CSS file: `name` labels its diagnostics, and `text` is its content. */
+export interface CssFile {
+  name: string;
+  text: string;
+}
+
+/** A diagnostic whose position is in the CSS file named `file`. */
+export interface CssDiagnostic extends Diagnostic {
+  file: string;
+}
+
 export interface StylingRequest {
   mode?: Mode;
   theme?: ThemeName;
-  /** The text of the CSS file, not its path. */
-  css?: string;
+  css?: CssFile;
 }
 
 export type StylingResult =
-  | { ok: true; styling: Styling; warnings: Diagnostic[] }
-  | { ok: false; diagnostic: Diagnostic };
+  | { ok: true; styling: Styling; warnings: CssDiagnostic[] }
+  | { ok: false; diagnostic: CssDiagnostic };
 
 const knownVariables = [
   ...themeVariables("light").keys(),
@@ -39,15 +49,17 @@ const knownVariables = [
  * With no `mode`, it's static when a theme or CSS file is given and dynamic otherwise.
  *
  * Fails on `!important` on a `--pele-*` variable, and on any extra CSS in static mode. Warns on
- * `--pele-*` names it doesn't know but still uses them. Diagnostic positions are in `css`.
+ * `--pele-*` names it doesn't know but still uses them.
  */
 export function resolveStyling(request: StylingRequest): StylingResult {
+  const mode = request.mode ?? (request.theme || request.css !== undefined ? "static" : "dynamic");
   const variables = request.theme ? themeVariables(request.theme) : new Map<string, string>();
   const extra: string[] = [];
-  let firstExtra: number | undefined;
-  const warnings: Diagnostic[] = [];
+  const warnings: CssDiagnostic[] = [];
   if (request.css !== undefined) {
-    const css = request.css;
+    const file = request.css;
+    const css = file.text;
+    let firstExtra: number | undefined;
     for (const rule of rules(css)) {
       if (rule.body === undefined || !isPaletteSelector(rule.selector)) {
         firstExtra ??= rule.start;
@@ -69,13 +81,13 @@ export function resolveStyling(request: StylingRequest): StylingResult {
           const bang = css.lastIndexOf("!", span.end);
           return {
             ok: false,
-            diagnostic: at(css, bang, "!important isn't supported on --pele-* variables"),
+            diagnostic: at(file, bang, "!important isn't supported on --pele-* variables"),
           };
         }
         if (!knownVariables.includes(name)) {
           warnings.push(
             at(
-              css,
+              file,
               span.start,
               `warning: unknown variable ${name}; known variables: ${knownVariables.join(", ")}`,
             ),
@@ -85,17 +97,12 @@ export function resolveStyling(request: StylingRequest): StylingResult {
       }
       if (others.length) extra.push(`${rule.selector} { ${others.join(" ")} }`);
     }
-  }
-  const mode = request.mode ?? (request.theme || request.css !== undefined ? "static" : "dynamic");
-  if (mode === "static" && firstExtra !== undefined) {
-    return {
-      ok: false,
-      diagnostic: at(
-        request.css!,
-        firstExtra,
-        "only --pele-* variables are supported with --static",
-      ),
-    };
+    if (mode === "static" && firstExtra !== undefined) {
+      return {
+        ok: false,
+        diagnostic: at(file, firstExtra, "only --pele-* variables are supported with --static"),
+      };
+    }
   }
   return {
     ok: true,
@@ -154,14 +161,16 @@ function isPaletteSelector(selector: string): boolean {
   return paletteSelectors.has(selector);
 }
 
-/** A diagnostic pointing at `offset` in `css`, with the source line and a caret under the column. */
-function at(css: string, offset: number, message: string): Diagnostic {
+/** A diagnostic pointing at `offset` in `file`, with the source line and a caret under the column. */
+function at(file: CssFile, offset: number, message: string): CssDiagnostic {
+  const css = file.text;
   const lineStart = css.lastIndexOf("\n", offset - 1) + 1;
   const lineEnd = css.indexOf("\n", offset);
   const sourceLine = css.slice(lineStart, lineEnd < 0 ? css.length : lineEnd);
   const line = css.slice(0, lineStart).split("\n").length;
   const column = offset - lineStart + 1;
   return {
+    file: file.name,
     message,
     position: { line, column, snippet: `${sourceLine}\n${"-".repeat(column - 1)}^` },
   };

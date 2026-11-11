@@ -91,7 +91,7 @@ function scan(css: string, from: number, to: number, stops: string): number {
   let parens = 0;
   let i = from;
   while (i < to) {
-    const c = css[i]!;
+    const c = css.charAt(i);
     if (c === "/" && css[i + 1] === "*") {
       i = commentEnd(css, i, to);
       continue;
@@ -126,7 +126,7 @@ function commentEnd(css: string, start: number, to: number): number {
 function skipTrivia(css: string, from: number, to: number): number {
   let i = from;
   while (i < to) {
-    if (/\s/.test(css[i]!)) i++;
+    if (/\s/.test(css.charAt(i))) i++;
     else if (css[i] === "/" && css[i + 1] === "*") i = commentEnd(css, i, to);
     else break;
   }
