@@ -300,10 +300,10 @@ test("--theme light writes pele's default light colors explicitly", async () => 
   expect(out.stdout).toMatch(/^<svg [^>]*fill="#1f1f1f"[^>]*><rect [^>]*fill="#ffffff"\/>/);
 });
 
-test("without -t the SVG is byte-identical to pele's own render", async () => {
+test.each([[[]], [["--dynamic"]]])("%p without a palette is byte-identical to pele's own render", async (args) => {
   const { io, out } = memoryIO(flowchart);
 
-  const code = await run([], io);
+  const code = await run(args, io);
 
   expect(code).toBe(0);
   expect(out.stdout).toBe(peleRender(flowchart).svg);
@@ -361,14 +361,42 @@ test.each([
   expect(out.files["flow.svg"]).toBe("<svg>old</svg>");
 });
 
-test("--dynamic accepts CSS beyond --pele-* variables", async () => {
-  const { io, out } = memoryIO(flowchart, { "extra.css": extraCss });
+test("--dynamic embeds the CSS file's extra rules verbatim in one <style> and uses its variables as fallbacks", async () => {
+  const css =
+    ":root { --pele-bg: #fffcf0; --pele-surface: #f2f0e5; }\n" +
+    '.pele-node[data-id="A"] .pele-label { font-weight: bold; }\n' +
+    "@media (prefers-color-scheme: dark) {\n  .pele { --pele-bg: #100f0f; }\n}\n";
+  const { io, out } = memoryIO(flowchart, { "brand.css": css });
 
-  const code = await run(["--dynamic", "--css", "extra.css"], io);
+  const code = await run(["--dynamic", "--css", "brand.css"], io);
 
   expect(code).toBe(0);
   expect(out.stderr).toBe("");
-  expect(out.stdout).toStartWith("<svg");
+  expect(out.stdout.match(/<style/g)).toHaveLength(1);
+  expect(out.stdout).toMatch(/^<svg [^>]*><style><!\[CDATA\[(.*?)\]\]><\/style><rect [^>]*fill="var\(--pele-bg,#fffcf0\)"\/>/s);
+  expect(XMLValidator.validate(out.stdout)).toBe(true);
+  const style = new XMLParser().parse(out.stdout).svg.style;
+  expect(style).toBe(
+    '.pele-node[data-id="A"] .pele-label { font-weight: bold; }\n' +
+      "@media (prefers-color-scheme: dark) {\n  .pele { --pele-bg: #100f0f; }\n}",
+  );
+  expect(out.stdout).toContain("--_s:var(--pele-surface,#f2f0e5)");
+});
+
+test("--dynamic keeps the SVG well-formed when extra CSS and palette values contain markup characters", async () => {
+  const extra = `.pele-label::after { content: "]]> & <b>"; }`;
+  const css = `:root {\n  --pele-font: "A & B", '<C>', serif;\n  --pele-fg: "]]>";\n}\n${extra}\n`;
+  const { io, out } = memoryIO(flowchart, { "brand.css": css });
+
+  const code = await run(["--dynamic", "--css", "brand.css"], io);
+
+  expect(code).toBe(0);
+  expect(XMLValidator.validate(out.stdout)).toBe(true);
+  const root = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: "@" }).parse(out.stdout).svg;
+  expect(root.style).toBe(extra);
+  expect(root["@style"]).toContain(`font-family:var(--pele-font,"A & B", '<C>', serif)`);
+  expect(root["@fill"]).toBe("var(--_fg)");
+  expect(root["@style"]).toContain(`--_fg:var(--pele-fg,"]]>")`);
 });
 
 test("--css - is a usage error, because standard input may be the diagram", async () => {
@@ -480,4 +508,55 @@ test("a --css value that refers to an undefined variable exits 1 in static mode 
   expect(code).toBe(1);
   expect(out.stderr).toBe("pele: can't resolve var(--brand-paper): it has no value and no fallback\n");
   expect(out.files["flow.svg"]).toBe("<svg>old</svg>");
+});
+
+const darkPalette: Record<string, string> = {
+  "--pele-bg": "#100f0f",
+  "--pele-fg": "#cecdc3",
+  "--pele-fg-on-light": "#1f1f1f",
+  "--pele-fg-on-dark": "#ffffff",
+  "--pele-muted": "#878580",
+  "--pele-line": "#cecdc3",
+  "--pele-surface": "#1c1b1a",
+  "--pele-surface-alt": "#282726",
+  "--pele-border": "#403e3c",
+  "--pele-accent": "#4385be",
+  "--pele-critical": "#d14d41",
+  "--pele-error": "#d14d41",
+  "--pele-series-1": "#4c78a8",
+  "--pele-series-2": "#f58518",
+  "--pele-series-3": "#54a24b",
+  "--pele-series-4": "#e45756",
+  "--pele-series-5": "#72b7b2",
+  "--pele-series-6": "#eeca3b",
+  "--pele-series-7": "#b279a2",
+  "--pele-series-8": "#9d755d",
+};
+
+/** pele's fixtures only use fallbacks without parentheses, which this pattern relies on. */
+const peleVar = /var\((--pele-[\w-]+)(?:,([^()]*))?\)/g;
+
+/** Blank every --pele-* fallback and remove the background rect and <style> pele-cli adds after the root tag. */
+function normalizeDynamic(svg: string): string {
+  const rootEnd = svg.indexOf(">") + 1;
+  const added = /^(?:<style>.*?<\/style>)?(?:<rect [^>]*fill="var\(--pele-bg,[^"]*\)"\/>)?/s.exec(svg.slice(rootEnd))![0];
+  return (svg.slice(0, rootEnd) + svg.slice(rootEnd + added.length)).replace(peleVar, "var($1,*)");
+}
+
+describe("-t dark --dynamic", () => {
+  test.each(fixtures)("%s uses the dark colors as fallbacks and otherwise matches pele's output", async (fixture) => {
+    const source = await Bun.file(new URL(fixture, fixtureDir)).text();
+    const { io, out } = memoryIO(source);
+
+    const code = await run(["-t", "dark", "--dynamic"], io);
+
+    expect(code).toBe(0);
+    const fallbacks = [...out.stdout.matchAll(peleVar)].filter(([, name]) => name! in darkPalette);
+    expect(fallbacks.length).toBeGreaterThan(0);
+    for (const [reference, name] of fallbacks) expect(reference).toBe(`var(${name},${darkPalette[name!]})`);
+    expect(out.stdout).toMatch(/^<svg [^>]*><rect [^>]*fill="var\(--pele-bg,#100f0f\)"\/>/);
+    const styleAttributes = [...out.stdout.matchAll(/\sstyle="([^"]*)"/g)].map(([, style]) => style);
+    expect(styleAttributes.filter((style) => /(?:^|;)\s*--pele-/.test(style!))).toEqual([]);
+    expect(normalizeDynamic(out.stdout)).toBe(normalizeDynamic(peleRender(source).svg));
+  });
 });

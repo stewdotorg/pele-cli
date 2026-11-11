@@ -35,7 +35,8 @@ src/
   args.ts        flags → options, or a usage error
   render.ts      calls pele; turns a PeleError into a diagnostic
   styling.ts     options and CSS file → mode, palette and extra CSS, or a diagnostic
-  theme.ts       built-in themes; writes a palette and background into the SVG
+  theme.ts       built-in themes; paints the background behind the diagram
+  dynamic.ts     dynamic mode: makes the palette the var() fallbacks; embeds extra CSS
   static.ts      static mode: replaces every var() in the SVG with its literal value
   css.ts         CSS scanning: rules, declarations, and each var(name, fallback) in a value
   xml.ts         escapes and decodes XML attribute values
@@ -43,6 +44,7 @@ src/
 test/
   run.test.ts    most tests: drive run() with in-memory I/O
   styling.test.ts  CSS file rules and palette layering, on resolveStyling()
+  dynamic.test.ts  fallback rewriting edge cases, on applyDefaults()
   static.test.ts   var() resolution, on resolveStatic(); checks where pele defines variables
   rasterize.test.ts  draws static output with rsvg-convert; skipped without it
   fixtures/diagrams/ one small diagram per type pele supports
@@ -82,9 +84,10 @@ use.
 | `args.ts` | Parses flags with `node:util` `parseArgs` into a typed options object, or returns a usage error. |
 | `render.ts` | Calls pele's `render()` and returns `{ ok: true, svg }` or `{ ok: false, diagnostic }`. |
 | `styling.ts` | Turns the styling options and the CSS file's text into one value, `{ mode, variables, extraCss }`, plus warnings, or a diagnostic. It chooses the mode, layers the palette (the `-t` theme, then the CSS file, per variable) and sorts the file into `--pele-*` variables and extra CSS. |
-| `theme.ts` | Defines the built-in themes as sets of `--pele-*` values. In dynamic mode, sets a palette in the root `<svg>` element's `style` attribute so it applies to that SVG only. Paints the `--pele-bg` background behind the diagram. |
+| `theme.ts` | Defines the built-in themes as sets of `--pele-*` values. Paints the `--pele-bg` background behind the diagram. |
+| `dynamic.ts` | `applyDefaults(svg, palette, extraCss)` writes each palette value as the fallback of every `var()` of that variable in the SVG's attributes, including pele's private aliases on the root, and never declares `--pele-*` variables itself, so page CSS that sets them still wins. It paints the background, and embeds extra CSS verbatim in one `<style>` element, in CDATA, as the root's first child. It edits text in place, so everything else stays byte-identical to pele's output. |
 | `static.ts` | `resolveStatic(svg, palette)` replaces every `var()` in the SVG's attributes with its literal value, following CSS rules: the variable's value if the palette or the root `<svg>` defines it, otherwise the fallback. It resolves chains and removes the custom-property declarations from the root. It's stricter than CSS in one way: a cycle, or a defined variable whose value can't be resolved, is an error rather than a silent fallback, so a typo in a CSS file can't quietly change the colors. |
-| `css.ts` | CSS scanning, aware of comments, strings, braces and parentheses: splits a stylesheet into rules and declarations for `styling.ts`, and finds each `var(name, fallback)` in a value for `static.ts`. Any other CSS processing belongs here too. |
+| `css.ts` | CSS scanning, aware of comments, strings, braces and parentheses: splits a stylesheet into rules and declarations for `styling.ts`, and finds each `var(name, fallback)` in a value for `static.ts` and `dynamic.ts`. Any other CSS processing belongs here too. |
 | `diagnostic.ts` | Formats an error as `flow.mmd:2:6: message` followed by the snippet. Standard input is named `<stdin>`. |
 
 There is deliberately no renderer interface or plugin system. pele is the only
@@ -102,6 +105,12 @@ renderer, and a seam with one adapter adds nothing.
   `-t` and `--css`; the mode from `--static` or `--dynamic`, defaulting to static when a
   palette is given and dynamic otherwise. With no styling options, the SVG is pele's
   output, unchanged ([ADR 0005](docs/adr/0005-no-theme-flag-leaves-svg-unthemed.md)).
+- **Dynamic output with a palette stays restylable:** the palette becomes the fallback in
+  each `var(--pele-…, fallback)`, so its colors show on their own, but page CSS that
+  sets `--pele-*` variables still takes precedence. The `--pele-bg` background is painted
+  as `var(--pele-bg, <palette bg>)`, or `#fff` when the palette has no `--pele-bg`. Extra
+  CSS from `--css` goes into one `<style>` element; with extra CSS but no palette, there
+  is no background.
 - **Static output contains no `var()`:** every color, weight, font and radius is a literal
   value, and the background is painted (white with no palette), so renderers without CSS
   variable support draw what a browser draws. It relies on pele defining custom
