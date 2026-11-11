@@ -36,6 +36,7 @@ export function applyDefaults(svg: string, palette: Map<string, string>, extraCs
     );
   }
   if (extraCss !== null) {
+    // biome-ignore lint/style/noNonNullAssertion: output starts with pele's root tag, so this matches.
     const rootEnd = /^<(?:[^>"']|"[^"]*"|'[^']*')*>/.exec(output)![0].length;
     const cdata = extraCss.replaceAll("]]>", "]]]]><![CDATA[>");
     output = `${output.slice(0, rootEnd)}<style><![CDATA[${cdata}]]></style>${output.slice(rootEnd)}`;
