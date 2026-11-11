@@ -13,13 +13,8 @@
 Biome is pinned to an exact version in `package.json` and configured in `biome.jsonc`. It covers
 the TypeScript, JSON, CSS and Markdown files.
 
-Hidden folders, whose names start with `.`, are skipped, because some of them are local tooling
-or links to folders outside the repo. To format and lint one, add it to `files.includes` in
-`biome.jsonc`, after the `"!.*/**"` pattern that skips them. For example, to cover GitHub Actions
-workflows in `.github/`:
-
-```jsonc
-"includes": ["**", "!.*/**", ".github/**", "!!CLAUDE.local.md", "!docs/examples/*.svg"]
-```
-
-A pattern placed before `"!.*/**"` is overridden by it, so order matters.
+Hidden folders, whose names start with `.`, are skipped by the `"!.*"` pattern in
+`files.includes`, because some of them are local tooling or links to folders outside the repo. A
+hidden folder that should be formatted and linted has to be included explicitly. For example, a
+`.github/` folder of GitHub Actions workflows isn't checked until `files.includes` is changed to
+include it.

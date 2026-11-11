@@ -6,10 +6,9 @@
 		"useIgnoreFile": true
 	},
 	"files": {
-		// Hidden folders are skipped: some are local tooling or symlinks outside the repo. To format and
-		// lint one, such as .github/, add it after "!.*/**", as in ".github/**"; see docs/CONTRIBUTING.md.
-		// Biome reads only the repo's .gitignore, so the personal CLAUDE.local.md is listed here too.
-		"includes": ["**", "!.*/**", "!!CLAUDE.local.md", "!docs/examples/*.svg"]
+		// Hidden folders hold local tooling, some linked from outside the repo; see docs/CONTRIBUTING.md.
+		// Biome reads only this repo's .gitignore, so the personal CLAUDE.local.md is excluded here.
+		"includes": ["**", "!.*", "!!CLAUDE.local.md", "!docs/examples/*.svg"]
 	},
 	"formatter": {
 		"enabled": true,
