@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { XMLParser, XMLValidator } from "fast-xml-parser";
 import { render as peleRender } from "pele";
 import { type IO, run } from "../src/run.ts";
 
@@ -447,12 +448,21 @@ test("--css without --pele-bg paints pele's default white background, not black"
   );
 });
 
-test("--css values with quotes, ampersands or angle brackets are escaped in the SVG's style attribute", async () => {
-  const css = `:root { --pele-font: "Brand & Co", <serif>; }\n`;
-  const { io, out } = memoryIO(flowchart, { "brand.css": css });
+test.each([[["--css", "brand.css"]], [["-t", "dark", "--css", "brand.css"]]])(
+  "%p gives well-formed XML even when palette values contain markup characters",
+  async (args) => {
+    const css = `:root {\n  --pele-font: "A & B", 'C', serif;\n  --pele-accent: url("x?a=1&b=<2>");\n  --pele-fg: "]]>";\n}\n`;
+    const { io, out } = memoryIO(flowchart, { "brand.css": css });
 
-  const code = await run(["--css", "brand.css"], io);
+    const code = await run(args, io);
 
-  expect(code).toBe(0);
-  expect(out.stdout).toContain(`--pele-font:&quot;Brand &amp; Co&quot;, &lt;serif>;`);
-});
+    expect(code).toBe(0);
+    expect(XMLValidator.validate(out.stdout)).toBe(true);
+    const root = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: "" }).parse(
+      out.stdout,
+    ).svg;
+    expect(root.style).toContain(`--pele-font:"A & B", 'C', serif;`);
+    expect(root.style).toContain(`--pele-accent:url("x?a=1&b=<2>");`);
+    expect(root.style).toContain(`--pele-fg:"]]>";`);
+  },
+);
