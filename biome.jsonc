@@ -19,26 +19,22 @@
   "linter": {
     "enabled": true,
     "rules": {
-      "preset": "recommended",
-      "style": {
-        // tsconfig sets noUncheckedIndexedAccess, so indexing returns `T | undefined` even after a
-        // bounds check; `!` marks those checked accesses.
-        "noNonNullAssertion": "off"
-      }
+      "preset": "recommended"
     }
   },
-  "javascript": {
-    "formatter": {
-      "quoteStyle": "double"
+  "overrides": [
+    {
+      // Tests use `!` right after asserting the value exists.
+      "includes": ["test/**"],
+      "linter": { "rules": { "style": { "noNonNullAssertion": "off" } } }
     }
-  },
+  ],
   "markdown": {
     "parser": {
       "frontmatter": true
     },
     "formatter": {
       "enabled": true,
-      "proseWrap": "preserve",
       "formatEmbeds": false
     }
   },
