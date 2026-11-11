@@ -5,7 +5,8 @@
 - Record a decision as a new ADR only when it's hard to reverse, would surprise a future reader, and came from a real trade-off. See `docs/adr/README.md`.
 - Commit messages describe the change itself. Don't reference issue or ticket IDs, or the tool that tracks them, in commit messages, code or comments.
 - `README.md` is for someone seeing the repo for the first time. Edit it only through a separate subagent whose brief is limited to the audience, the goal (clarity, usually through brevity) and the facts a newcomer needs. Don't invent features or steps; report gaps instead. A formatter's changes to it, such as a Biome run, are mechanical: apply those directly.
-- Read lint findings as code-smell signals, not just style. Run `bun run check` before finishing. Fix a finding that falls within your current task; flag any other to the user with the file, the rule and the smell it suggests. When code is right as written, suppress the finding inline with `// biome-ignore <rule>: <reason>`.
+- Read lint findings as code-smell signals, not just style. Run `bun run check` before finishing. Fix a finding that falls within your current task; flag any other to the user with the file, the rule and the smell it suggests.
+- Suppress a lint finding inline, with `// biome-ignore <rule>: <reason>`, only as a last resort: when the flagged code is correct and as clear as it can be, the finding is a false positive, and no change would improve the code. The reason states why the code is right. A finding that points at a smell, a workaround or a possible bug is never suppressed; fix it or flag it.
 
 ## Commands
 
