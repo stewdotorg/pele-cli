@@ -59,10 +59,13 @@ export function* declarations(css: string, body: Span): Generator<{ text: string
  *
  * `fallback` is the trimmed text after the first comma outside parentheses, strings and comments, or
  * `undefined` when there is no such comma. It is passed as written, so it may contain `var()`s of its
- * own, and what `replace` returns is not scanned again. `var(` is matched anywhere in `text`, including
+ * own, and what `replace` returns is not scanned again. `source` is the whole `var(…)` as written. `var(` is matched anywhere in `text`, including
  * inside strings. A `var(` with no closing `)` runs to the end of `text`.
  */
-export function replaceVars(text: string, replace: (name: string, fallback: string | undefined) => string): string {
+export function replaceVars(
+  text: string,
+  replace: (name: string, fallback: string | undefined, source: string) => string,
+): string {
   let result = "";
   let i = 0;
   for (;;) {
@@ -73,7 +76,7 @@ export function replaceVars(text: string, replace: (name: string, fallback: stri
     const comma = scan(inner, 0, inner.length, ",");
     const name = inner.slice(0, comma).trim();
     const fallback = comma < inner.length ? inner.slice(comma + 1).trim() : undefined;
-    result += text.slice(i, start) + replace(name, fallback);
+    result += text.slice(i, start) + replace(name, fallback, text.slice(start, close + 1));
     i = close + 1;
   }
 }
