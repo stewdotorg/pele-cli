@@ -1,4 +1,5 @@
 import { parseArgs } from "node:util";
+import type { Mode } from "./styling.ts";
 import { isThemeName, type ThemeName, themeNames } from "./theme.ts";
 
 /** Help text for `--help`. Keep the option list in step with the options `parse` accepts. */
@@ -9,7 +10,12 @@ Reads the diagram from file, or from standard input when file is - or missing.
 
 Options:
   -o, --output <file>  Write the SVG to file, or to standard output when file is -
-  -t, --theme <name>   Write a built-in theme into the SVG: ${themeNames.join(", ")}
+  -t, --theme <name>   Use a built-in color theme: ${themeNames.join(", ")}
+  -c, --css <file>     Use the --pele-* variables in a CSS file, over the theme
+      --static         Write fixed colors that look the same in any viewer
+                       (the default with -t or --css)
+      --dynamic        Keep CSS variables so a web page can restyle the SVG
+                       (the default otherwise)
   -h, --help           Show this help and exit
   -V, --version        Show the version and exit
 `;
@@ -22,6 +28,10 @@ export interface Options {
   /** File to write the SVG to; `undefined` means standard output, which `-` also selects. */
   output: string | undefined;
   theme?: ThemeName;
+  /** The mode chosen with `--static` or `--dynamic`; `undefined` when neither is given. */
+  mode?: Mode;
+  /** Path of the `--css` file; never `-`. */
+  css?: string;
 }
 
 export type ArgsResult = { ok: true; options: Options } | { ok: false; message: string };
@@ -42,6 +52,9 @@ export function parse(argv: string[]): ArgsResult {
       options: {
         output: { type: "string", short: "o" },
         theme: { type: "string", short: "t" },
+        css: { type: "string", short: "c" },
+        static: { type: "boolean", default: false },
+        dynamic: { type: "boolean", default: false },
         help: { type: "boolean", short: "h", default: false },
         version: { type: "boolean", short: "V", default: false },
       },
@@ -61,6 +74,12 @@ export function parse(argv: string[]): ArgsResult {
     return { ok: false, message: `Unexpected argument '${extra}': pele renders one diagram` };
   }
   const { theme, help, version, output } = values;
+  if (values.css === "-") {
+    return { ok: false, message: "--css can't read standard input; give it a file" };
+  }
+  if (values.static && values.dynamic) {
+    return { ok: false, message: "--static and --dynamic can't be used together" };
+  }
   if (theme !== undefined && !isThemeName(theme)) {
     return {
       ok: false,
@@ -75,6 +94,8 @@ export function parse(argv: string[]): ArgsResult {
       input: input === "-" ? undefined : input,
       output: output === "-" ? undefined : output,
       theme,
+      mode: values.static ? "static" : values.dynamic ? "dynamic" : undefined,
+      css: values.css,
     },
   };
 }

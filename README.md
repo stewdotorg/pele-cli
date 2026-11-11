@@ -39,18 +39,53 @@ pele -t dark flow.mmd           # write dark theme colors into the SVG
 
 `pele` reads `file`, or standard input when `file` is `-` or missing. It renders one diagram per run. The SVG goes to standard output, and nothing else does.
 
-| Option                | Effect                                                                                                                                                                          |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `-o, --output <file>` | Write the SVG to `file` instead, or to standard output when `file` is `-`. The file is written only after a successful render, so an error leaves an existing file untouched.   |
-| `-t, --theme <name>`  | `light` or `dark`. Writes fixed colors, including a background, into the SVG. Without `-t`, the SVG keeps pele's default colors as CSS variables, which a web page can restyle. |
-| `-h, --help`          | Show help.                                                                                                                                                                      |
-| `-V, --version`       | Show the version.                                                                                                                                                               |
+| Option                | Effect                                                                                                                                                                        |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `-o, --output <file>` | Write the SVG to `file` instead, or to standard output when `file` is `-`. The file is written only after a successful render, so an error leaves an existing file untouched. |
+| `-t, --theme <name>`  | `light` or `dark`. Use that theme's colors instead of pele's defaults.                                                                                                        |
+| `-c, --css <file>`    | Use the `--pele-*` CSS variables in `file` as the colors. With `-t`, the file's values override the theme's, one variable at a time. `file` can't be standard input.          |
+| `--static`            | Write fixed colors that look the same in any viewer.                                                                                                                          |
+| `--dynamic`           | Keep CSS variables so a web page can restyle the SVG. Can't be combined with `--static`.                                                                                      |
+| `-h, --help`          | Show help.                                                                                                                                                                    |
+| `-V, --version`       | Show the version.                                                                                                                                                             |
 
 Syntax errors go to standard error as `flow.mmd:2:14: message`, followed by the source line and a caret under the error. Standard input is named `<stdin>`.
 
 Exit codes: `0` success, `1` render or file error, `2` usage error, such as an unknown option.
 
 `pele` doesn't read Markdown files or produce formats other than SVG.
+
+### Dynamic or static?
+
+Every render is dynamic or static, chosen separately from the colors. Dynamic output keeps pele's CSS variables, so a web page can restyle it; it's for browsers. Static output looks the same in any renderer, including ones without CSS variable support.
+
+Without `--static` or `--dynamic`, the mode follows from the colors:
+
+| Command                           | Mode                                     |
+| --------------------------------- | ---------------------------------------- |
+| `pele flow.mmd`                   | dynamic                                  |
+| `pele -t dark flow.mmd`           | static                                   |
+| `pele --css brand.css flow.mmd`   | static                                   |
+| `pele -t dark --dynamic flow.mmd` | dynamic, with dark as the default colors |
+| `pele --static flow.mmd`          | static, with pele's default colors       |
+
+### Colors from a CSS file
+
+`--css` reads the variables listed in [pele's theming docs](https://pele.run/theming). The same file can style pele diagrams in a web page.
+
+When colors come from `-t` or `--css`, `pele` paints a background in the `--pele-bg` color behind the whole diagram. Otherwise the background is transparent.
+
+```css
+/* brand.css */
+:root {
+  --pele-bg: #fdf6e3;
+  --pele-fg: #073642;
+  --pele-accent: #b58900;
+  --pele-line: #586e75;
+}
+```
+
+Only `--pele-*` declarations inside top-level rules for `:root`, `svg`, `.pele` or `.pele-<diagram type>` (such as `.pele-sequence`) set colors. Anything else in the file, such as other selectors, other properties or `@media`, is an error that names the file, line and column, unless you pass `--dynamic`, which allows it. An unknown `--pele-*` name prints a warning and is still used. `!important` on a `--pele-*` variable is an error.
 
 ## More
 

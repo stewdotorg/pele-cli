@@ -2,7 +2,8 @@ import { version } from "../package.json";
 import { parse, usage } from "./args.ts";
 import { formatDiagnostic } from "./diagnostic.ts";
 import { render } from "./render.ts";
-import { applyTheme } from "./theme.ts";
+import { resolveStyling } from "./styling.ts";
+import { applyPalette } from "./theme.ts";
 
 /** All process I/O available to `run`; `stdout` and `stderr` write `data` verbatim, adding no newline. */
 export interface IO {
@@ -18,7 +19,8 @@ export interface IO {
  *
  * `argv` holds only the user's arguments, without the runtime and script paths.
  *
- * Exits 0 on success, 1 when the input can't be read or rendered, and 2 on a usage error.
+ * Exits 0 on success, 1 when a file can't be read, the CSS file is rejected or the diagram can't be
+ * rendered, and 2 on a usage error.
  * `--help` and `--version` print and exit before any input is read.
  */
 export async function run(argv: string[], io: IO): Promise<number> {
@@ -36,7 +38,22 @@ export async function run(argv: string[], io: IO): Promise<number> {
     return 0;
   }
 
-  const { input, output } = args.options;
+  const { input, output, theme, mode, css } = args.options;
+  let cssText: string | undefined;
+  if (css !== undefined) {
+    try {
+      cssText = await io.readFile(css);
+    } catch (error) {
+      io.stderr(`pele: ${css}: ${describeFileError(error)}\n`);
+      return 1;
+    }
+  }
+  const styling = resolveStyling({ mode, theme, css: cssText });
+  if (!styling.ok) {
+    io.stderr(formatDiagnostic(css!, styling.diagnostic));
+    return 1;
+  }
+  for (const warning of styling.warnings) io.stderr(formatDiagnostic(css!, warning));
   let source: string;
   try {
     source = input === undefined ? await io.readStdin() : await io.readFile(input);
@@ -49,9 +66,9 @@ export async function run(argv: string[], io: IO): Promise<number> {
     io.stderr(formatDiagnostic(input ?? "<stdin>", result.diagnostic));
     return 1;
   }
-  const { theme } = args.options;
-  // With no theme, pele's SVG must pass through byte-for-byte (ADR 0005).
-  const svg = theme ? applyTheme(result.svg, theme) : result.svg;
+  const { variables } = styling.styling;
+  // With no palette, pele's SVG must pass through byte-for-byte (ADR 0005).
+  const svg = variables.size ? applyPalette(result.svg, variables) : result.svg;
   if (output !== undefined) {
     try {
       await io.writeFile(output, svg);
