@@ -150,6 +150,9 @@ renderer, and a seam with one adapter adds nothing.
   `#!/usr/bin/env bun`. During development, `bun link` puts `pele` on your PATH.
 - `bun build --compile src/main.ts --outfile dist/pele` builds a standalone executable
   that needs neither Bun nor Node installed.
+- Formatting and linting: [Biome](https://biomejs.dev), pinned in `package.json` and
+  configured in `biome.jsonc`, covering the TypeScript, JSON, CSS and Markdown files.
+  `bun run check` checks both; `bun run format` rewrites files in place.
 
 ## Out of scope
 
