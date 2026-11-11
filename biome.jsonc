@@ -1,0 +1,46 @@
+{
+	"$schema": "https://biomejs.dev/schemas/2.6.7/schema.json",
+	"files": {
+		// An allowlist, so Biome never walks into hidden folders, some of which are symlinks outside the repo.
+		"includes": ["src/**", "test/**", "docs/**", "*.md", "*.json", "*.jsonc", "!docs/examples/*.svg"]
+	},
+	"formatter": {
+		"enabled": true,
+		"indentStyle": "space",
+		"indentWidth": 2,
+		"lineWidth": 100
+	},
+	"linter": {
+		"enabled": true,
+		"rules": {
+			"preset": "recommended",
+			"style": {
+				// tsconfig sets noUncheckedIndexedAccess, so indexing returns `T | undefined` even after a
+				// bounds check; `!` marks those checked accesses.
+				"noNonNullAssertion": "off"
+			}
+		}
+	},
+	"javascript": {
+		"formatter": {
+			"quoteStyle": "double"
+		}
+	},
+	"markdown": {
+		"parser": {
+			"frontmatter": true
+		},
+		"formatter": {
+			"enabled": true,
+			"proseWrap": "preserve"
+		}
+	},
+	"assist": {
+		"enabled": true,
+		"actions": {
+			"source": {
+				"organizeImports": "on"
+			}
+		}
+	}
+}
