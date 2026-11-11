@@ -1,5 +1,3 @@
-import { escapeAttribute } from "./xml.ts";
-
 // Colors come from https://pele.run/theming. Light is pele's documented defaults.
 // Dark is the dark block of that page's "Setting variables" example; the variables
 // the example leaves out (fg-on-light, fg-on-dark, error, series) were chosen and
@@ -61,24 +59,6 @@ export function themeVariables(name: ThemeName): Map<string, string> {
   return new Map(
     Object.entries(themes[name]).map(([variable, value]) => [`--pele-${variable}`, value]),
   );
-}
-
-/**
- * Set every `--pele-*` variable in `variables` in the root `<svg>` element's `style` attribute,
- * so the colors apply to this SVG only, even when it is inlined in a page with other SVGs.
- * Also paint a `--pele-bg` background (white when unset) behind the diagram, which pele leaves transparent.
- * Expects pele's output: the first `>` in `svg` must close the root `<svg>` tag.
- */
-export function applyPalette(svg: string, variables: Map<string, string>): string {
-  const declarations = [...variables]
-    .map(([variable, value]) => `${variable}:${escapeAttribute(value)};`)
-    .join("");
-  const rootEnd = svg.indexOf(">");
-  const rootTag = svg.slice(0, rootEnd);
-  const styled = /\sstyle="/.test(rootTag)
-    ? rootTag.replace(/(\sstyle=")/, `$1${declarations}`)
-    : `${rootTag} style="${declarations}"`;
-  return paintBackground(`${styled}${svg.slice(rootEnd)}`);
 }
 
 /**
