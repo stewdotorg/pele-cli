@@ -1,0 +1,16 @@
+/* A custom pele palette: cool greys, a blue accent, rounded cards and semibold headings. */
+.pele {
+  --pele-bg: #f1f2f3;
+  --pele-fg: #2a2d32;
+  --pele-muted: #6b7280;
+  --pele-line: #2a2d32;
+  --pele-surface: #ffffff;
+  --pele-surface-alt: rgb(229, 246, 253);
+  --pele-border: #e0e0e0;
+  --pele-accent: #376fd0;
+  --pele-font: Lato, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --pele-radius: 10px;
+  --pele-title-weight: 600;
+  --pele-heading-weight: 600;
+  --pele-bold-weight: 600;
+}

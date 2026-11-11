@@ -1,0 +1,73 @@
+---
+title: The types behind run()
+---
+classDiagram
+  direction LR
+
+  class IO {
+    <<interface>>
+    +readStdin() Promise~string~
+    +readFile(path) Promise~string~
+    +writeFile(path, data) Promise~void~
+    +stdout(data) void
+    +stderr(data) void
+  }
+
+  class Options {
+    +boolean help
+    +boolean version
+    +string input
+    +string output
+    +ThemeName theme
+    +Mode mode
+    +string css
+  }
+
+  class StylingRequest {
+    +Mode mode
+    +ThemeName theme
+    +string css
+  }
+
+  class Styling {
+    +Mode mode
+    +Map~string, string~ variables
+    +string extraCss
+  }
+
+  class StylingResult {
+    <<union>>
+    +boolean ok
+    +Styling styling
+    +Diagnostic[] warnings
+    +Diagnostic diagnostic
+  }
+
+  class Mode {
+    <<enumeration>>
+    dynamic
+    static
+  }
+
+  class Diagnostic {
+    +string message
+    +Position position
+  }
+
+  class run {
+    <<function>>
+    +run(argv, io)$ Promise~number~
+  }
+
+  run ..> IO : uses
+  run ..> Options : parses into
+  run ..> StylingRequest : builds
+  StylingRequest ..> StylingResult : resolveStyling()
+  StylingResult *-- Styling : when ok
+  StylingResult o-- "0..*" Diagnostic : warnings, or the error
+  Styling --> Mode
+  StylingRequest --> Mode
+  Options --> Mode
+  run ..> Diagnostic : prints
+
+  note for run "All program behavior lives here.\nmain.ts and the tests supply IO."

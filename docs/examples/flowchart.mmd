@@ -1,0 +1,39 @@
+---
+title: How run() handles one command
+---
+flowchart TD
+  start([pele argv]) --> parse{Flags valid?}
+  parse -->|no| usage[/Usage error on stderr/] --> exit2([exit 2])
+  parse -->|--help, --version| info[/Help or version on stdout/] --> done0([exit 0])
+  parse ==>|yes| css{--css given?}
+
+  subgraph styling [Styling]
+    readCss[(Read CSS file)] ==> resolve[[resolveStyling]]
+    resolve ==> mode{Static mode with extra CSS?}
+  end
+
+  css ==>|yes| readCss
+  css -->|no| resolve
+  readCss -. unreadable .-> fail1([exit 1])
+  mode -->|yes| diag[/file:line:col diagnostic/] --> fail2([exit 1])
+  mode ==>|no| readInput
+
+  subgraph rendering [Rendering]
+    readInput[(Read diagram)] ==> render[[pele render]]
+    render ==> palette{Palette given?}
+    palette ==>|yes| apply[Write palette and background into the SVG]
+    palette -->|no| unchanged[Keep pele's SVG byte for byte]
+  end
+
+  readInput -. unreadable .-> fail1
+  render -. syntax error .-> diag
+
+  apply ==> out{-o file?}
+  unchanged --> out
+  out ==>|yes| tmp[(Write temp file, rename into place)] ==> exit0([exit 0])
+  out -->|no| stdout[/SVG on stdout/] --> exit0
+
+  classDef error fill:#e45756,color:#ffffff
+  classDef ok fill:#54a24b,color:#ffffff
+  class exit2,fail1,fail2,usage,diag error
+  class exit0,done0 ok
