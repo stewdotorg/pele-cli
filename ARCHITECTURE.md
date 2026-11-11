@@ -98,6 +98,9 @@ renderer, and a seam with one adapter adds nothing.
   `.pele-<diagram type>` form the palette. Everything else is extra CSS, which static mode
   rejects with a `file:line:column` diagnostic. Unknown `--pele-*` names warn and are
   still used, since pele may add variables first.
+- **The CSS file is trusted input:** it comes from the person running `pele`. Its values
+  are escaped so they can't break the SVG's markup, but they aren't otherwise filtered:
+  a value such as `url(…)` is passed through, so a viewer may fetch it.
 
 ## Command-line conventions
 
