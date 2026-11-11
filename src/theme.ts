@@ -65,15 +65,15 @@ export function themeVariables(name: ThemeName): Map<string, string> {
  * Paint a `--pele-bg` background (white when unset) behind the whole diagram, as the root's first child.
  * It covers the root's `viewBox`, or the whole viewport when the root has none. Its fill is the
  * `var(--pele-bg,#fff)` itself, so static output must resolve it afterwards.
- * Expects pele's output: the first `>` in `svg` must close the root `<svg>` tag.
+ * Expects pele's output: `svg` starts with the root `<svg>` tag.
  */
 export function paintBackground(svg: string): string {
-  const rootEnd = svg.indexOf(">");
+  const rootTag = /^<(?:[^>"']|"[^"]*"|'[^']*')*>/.exec(svg)?.[0] ?? "";
   const viewBox = /\sviewBox="([^"]*)"/
-    .exec(svg.slice(0, rootEnd))?.[1]
+    .exec(rootTag)?.[1]
     ?.trim()
     .split(/[\s,]+/);
   const [x, y, width, height] = viewBox?.length === 4 ? viewBox : ["0", "0", "100%", "100%"];
   const rect = `<rect x="${x}" y="${y}" width="${width}" height="${height}" fill="var(--pele-bg,#fff)"/>`;
-  return `${svg.slice(0, rootEnd + 1)}${rect}${svg.slice(rootEnd + 1)}`;
+  return `${rootTag}${rect}${svg.slice(rootTag.length)}`;
 }

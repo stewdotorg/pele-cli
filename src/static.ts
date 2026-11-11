@@ -15,11 +15,11 @@ class Unresolvable extends Error {}
  * `var()` has no value and no fallback, or when a variable's value refers back to itself, even if the
  * `var()` has a fallback.
  *
- * Expects pele's output: `svg` starts with the root `<svg>` tag, and the first `>` closes it.
+ * Expects pele's output: `svg` starts with the root `<svg>` tag.
  */
 export function resolveStatic(svg: string, palette: Map<string, string>): StaticResult {
-  const rootEnd = svg.indexOf(">");
-  const rootStyle = decodeAttribute(/\sstyle="([^"]*)"/.exec(svg.slice(0, rootEnd))?.[1] ?? "");
+  const rootTag = /^<(?:[^>"']|"[^"]*"|'[^']*')*>/.exec(svg)?.[0] ?? "";
+  const rootStyle = decodeAttribute(/\sstyle="([^"]*)"/.exec(rootTag)?.[1] ?? "");
   const scope = new Map<string, string>();
   for (const declaration of rootStyle.split(";")) {
     const colon = declaration.indexOf(":");
