@@ -96,11 +96,9 @@ Static output always has a background, in the `--pele-bg` color, or white when n
 }
 ```
 
-Only `--pele-*` declarations inside top-level rules for `:root`, `svg`, `.pele` or `.pele-<diagram type>` (such as `.pele-sequence`) set colors. Anything else in the file, such as other selectors, other properties or `@media`, is an error that names the file, line and column, unless you pass `--dynamic`, which embeds it as written in one `<style>` element in the SVG. An unknown `--pele-*` name prints a warning and is still used. `!important` on a `--pele-*` variable is an error.
+Only `--pele-*` declarations in top-level rules for `:root`, `svg`, `.pele` or `.pele-<diagram type>` (such as `.pele-sequence`) set colors. Anything else in the file is an error that names the file, line and column, unless you pass `--dynamic`, which embeds it in the SVG.
 
-In static mode, a value that refers to a variable `pele` can't resolve, such as `--pele-bg: var(--brand-paper);`, is an error, because static output can't contain `var()`. With `--dynamic`, the reference is kept for the page to resolve.
-
-`pele` sizes labels using Helvetica/Arial character widths, whatever `--pele-font` the CSS sets, so a much wider or narrower font may not fit its boxes.
+[docs/css.md](docs/css.md) covers the rest: how the file layers over `-t`, what each mode does with it, warnings and errors, and example files.
 
 ## More
 
