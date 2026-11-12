@@ -94,23 +94,23 @@ export async function run(argv: string[], io: IO): Promise<number> {
   return 0;
 }
 
-const fileErrorMessages: Record<string, string> = {
-  ENOENT: "No such file or directory",
-  EACCES: "Permission denied",
-  EPERM: "Operation not permitted",
-  EISDIR: "Is a directory",
-  ENOTDIR: "Not a directory",
-  EEXIST: "File exists",
-  EROFS: "Read-only file system",
-  ENOSPC: "No space left on device",
-  EDQUOT: "Disk quota exceeded",
-  EMFILE: "Too many open files",
-  ENAMETOOLONG: "File name too long",
-  ELOOP: "Too many levels of symbolic links",
-  EBUSY: "Resource busy",
-  EXDEV: "Cross-device link",
-  EIO: "Input/output error",
-};
+const fileErrorMessages = new Map<string, string>([
+  ["ENOENT", "No such file or directory"],
+  ["EACCES", "Permission denied"],
+  ["EPERM", "Operation not permitted"],
+  ["EISDIR", "Is a directory"],
+  ["ENOTDIR", "Not a directory"],
+  ["EEXIST", "File exists"],
+  ["EROFS", "Read-only file system"],
+  ["ENOSPC", "No space left on device"],
+  ["EDQUOT", "Disk quota exceeded"],
+  ["EMFILE", "Too many open files"],
+  ["ENAMETOOLONG", "File name too long"],
+  ["ELOOP", "Too many levels of symbolic links"],
+  ["EBUSY", "Resource busy"],
+  ["EXDEV", "Cross-device link"],
+  ["EIO", "Input/output error"],
+]);
 
 /**
  * Describe a file error with the `strerror` text Unix tools print. For unlisted codes, use the
@@ -118,7 +118,7 @@ const fileErrorMessages: Record<string, string> = {
  */
 function describeFileError(error: unknown): string {
   const code = (error as { code?: unknown } | null)?.code;
-  const known = typeof code === "string" ? fileErrorMessages[code] : undefined;
+  const known = typeof code === "string" ? fileErrorMessages.get(code) : undefined;
   if (known !== undefined) return known;
   const message = error instanceof Error ? error.message : String(error);
   const reason = /^[A-Z0-9]+: (.+?)(?:, \w+ '.*')?$/s.exec(message)?.[1] ?? message;

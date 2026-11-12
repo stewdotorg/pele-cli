@@ -259,6 +259,16 @@ test("reports an unlisted file error by its reason alone, without repeating the 
   expect(out.stderr).toBe("pele: flow.svg: Something unusual happened\n");
 });
 
+test("reports a file error whose code names an inherited object property by its reason", async () => {
+  const { io, out } = memoryIO();
+  io.readFile = async () => {
+    throw Object.assign(new Error("odd failure"), { code: "constructor" });
+  };
+
+  expect(await run(["flow.mmd"], io)).toBe(1);
+  expect(out.stderr).toBe("pele: flow.mmd: Odd failure\n");
+});
+
 const flowchart = "flowchart LR\n  A --> B\n";
 
 test("-t dark bakes the dark colors into a sequence diagram's participant boxes and background", async () => {
