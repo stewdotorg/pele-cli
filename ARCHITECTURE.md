@@ -87,15 +87,18 @@ use.
   `{ mode, variables, extraCss }`, plus warnings, or a diagnostic. Each warning and
   diagnostic carries the CSS file's name, since only the CSS file produces them. It chooses
   the mode, layers the palette (the `-t` theme, then the CSS file, per variable) and sorts
-  the file into `--pele-*` variables and extra CSS.
+  the file into `--pele-*` variables and extra CSS. Extra CSS isn't the file's text: a rule
+  outside the palette is kept as written, but a palette rule's other declarations are
+  rebuilt as `selector { declaration; … }`, without their comments or formatting, and the
+  comments and whitespace between rules are dropped.
 - `theme.ts`: Defines the built-in themes as sets of `--pele-*` values. Paints the
   `--pele-bg` background behind the diagram.
 - `dynamic.ts`: `applyDefaults(svg, palette, extraCss)` writes each palette value as the
   fallback of every `var()` of that variable in the SVG's attributes, including pele's
   private aliases on the root, and never declares `--pele-*` variables itself, so page CSS
-  that sets them still wins. It paints the background, and embeds extra CSS verbatim in
-  one `<style>` element, in CDATA, as the root's first child. It edits text in place, so
-  everything else stays byte-identical to pele's output.
+  that sets them still wins. It paints the background, and embeds the extra CSS that
+  `styling.ts` built in one `<style>` element, in CDATA, as the root's first child. It
+  edits text in place, so everything else stays byte-identical to pele's output.
 - `static.ts`: `resolveStatic(svg, palette)` replaces every `var()` in the SVG's
   attributes with its literal value, following CSS rules: the variable's value if the
   palette or the root `<svg>` defines it, otherwise the fallback. It resolves chains and
