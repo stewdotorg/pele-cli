@@ -11,7 +11,7 @@
 ## Commands
 
 - Test: `bun test` (one file: `bun test test/run.test.ts`)
-- Build the standalone executable: `bun run build` (writes `dist/pele`; `bun test` also builds it, for the end-to-end test in `test/executable.test.ts`)
+- Build the standalone executable: `bun run build` (writes `dist/pele`; `bun test` also builds it: `test/executable.test.ts` runs `bun run build` before testing the executable end to end. `test/cli.test.ts` is the other end-to-end test; it runs `src/main.ts` directly)
 - Type check: `bun run typecheck` (runs `tsc --noEmit`; Bun does not check types)
 - Lint, formatting and import order: `bun run check` (`bun run format` rewrites files in place)
 - Put `pele` on your PATH during development: `bun link`

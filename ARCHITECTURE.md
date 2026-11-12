@@ -46,9 +46,13 @@ test/
   styling.test.ts  CSS file rules and palette layering, on resolveStyling()
   dynamic.test.ts  fallback rewriting edge cases, on applyDefaults()
   static.test.ts   var() resolution, on resolveStatic(); checks where pele defines variables
+  theme.test.ts    background placement, on paintBackground()
+  diagnostic.test.ts  message format with and without a position, on formatDiagnostic()
+  css-doc.test.ts  each CSS example in docs/css.md works in the modes the doc claims
   rasterize.test.ts  draws static output with rsvg-convert; skipped without it
   fixtures/diagrams/ one small diagram per type pele supports
-  cli.test.ts    a few tests that run the real `pele` command
+  cli.test.ts    runs src/main.ts as a process, as the installed bin does: stdin, -o, exit codes
+  executable.test.ts  builds dist/pele and runs it with no Bun or Node on PATH
 ```
 
 ### `run(argv, io)`: the main seam
@@ -156,8 +160,15 @@ renderer, and a seam with one adapter adds nothing.
   standard output, standard error and the exit code.
 - pele isn't mocked. It is fast, has no side effects and runs in-process, so tests use
   the real library.
-- `cli.test.ts` runs the real command for a few end-to-end cases, such as reading
-  standard input and checking exit codes.
+- Two files test end to end, in a real process:
+  - `cli.test.ts` runs `src/main.ts` directly, as the installed `pele` bin does, so it
+    depends on the shebang and the executable bit. It covers what in-memory I/O can't:
+    reading standard input, writing with `-o` through real files, symlinks and missing
+    directories, and exit codes.
+  - `executable.test.ts` checks the standalone executable. Before its tests it runs
+    `bun run build` to write `dist/pele`, then runs it with only `/usr/bin:/bin` on PATH,
+    so neither Bun nor Node is available. That's how `bun test` builds `dist/pele`; there
+    is no preload or `bunfig.toml`.
 - `rasterize.test.ts` draws `-t dark` output with `rsvg-convert` and reads pixels with
   ImageMagick's `magick`, to catch colors that only a browser would show. It's skipped
   when either tool is missing.
