@@ -8,6 +8,13 @@
 - `bun run format`: rewrite files in Biome's format.
 - `bun link`: put your development copy of `pele` on your PATH.
 
+## Git hooks
+
+`bun install` points Git at the hooks in `.githooks/`:
+
+- `pre-commit` runs Biome on the files being committed.
+- `pre-push` runs `bun run check`, `bun run typecheck` and `bun test` on the working tree.
+
 ## Formatting and linting
 
 Biome is pinned to an exact version in `package.json` and configured in `biome.jsonc`. It covers

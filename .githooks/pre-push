@@ -1,0 +1,6 @@
+#!/bin/sh
+# Check, type check and test the working tree before pushing.
+set -e
+bun run check
+bun run typecheck
+bun test

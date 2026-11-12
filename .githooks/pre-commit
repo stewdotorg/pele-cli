@@ -1,0 +1,3 @@
+#!/bin/sh
+# Check formatting, lint rules and import order in the files being committed.
+exec bunx biome check --staged --no-errors-on-unmatched
