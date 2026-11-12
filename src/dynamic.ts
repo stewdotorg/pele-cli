@@ -8,8 +8,9 @@ import { decodeAttribute, escapeAttribute } from "./xml.ts";
  * Each `var()` in a double-quoted attribute whose variable is in `palette` gets the palette's value as
  * its fallback, added if it had none; this includes pele's aliases on the root, such as
  * `--_bg:var(--pele-bg,#fff)`. Attributes with nothing to rewrite keep their bytes. With a non-empty
- * palette, a `--pele-bg` background is painted behind the diagram. `extraCss`, if not `null`, goes
- * verbatim into a CDATA `<style>` element as the root's first child.
+ * palette, a `--pele-bg` background is painted behind the diagram. `extraCss`, if not `null`, becomes
+ * the text of a CDATA `<style>` element, the root's first child; any `]]>` in it is split across two
+ * CDATA sections, so the parsed text is still `extraCss`.
  *
  * With an empty palette and no `extraCss`, returns `svg` unchanged. Expects pele's output: the first
  * `>` in `svg` closes the root `<svg>` tag.

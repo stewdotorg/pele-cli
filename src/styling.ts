@@ -8,7 +8,12 @@ export interface Styling {
   mode: Mode;
   /** The palette, keyed by full variable name such as `--pele-bg`. Empty when no palette was given. */
   variables: Map<string, string>;
-  /** The CSS file's rules other than palette declarations, or `null` if there are none. Always `null` in static mode. */
+  /**
+   * The CSS file's rules other than palette declarations, joined by newlines, or `null` if there are none.
+   * A rule that isn't a palette rule is kept as written. A palette rule's other declarations are
+   * rebuilt as `selector { declaration; … }`, without comments. Comments between rules are dropped.
+   * Always `null` in static mode.
+   */
   extraCss: string | null;
 }
 
